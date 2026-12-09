@@ -6,12 +6,12 @@ import {
   getConfigDir,
   readStoredConfig,
   resolveConfig,
-  writeLocalProjectConfig,
   writeStoredConfig,
 } from '../lib/config.js';
 import { printBanner } from '../lib/banner.js';
 import { fail, printJson } from '../lib/output.js';
 import {
+  detectGlobalSkillTargets,
   installSkillFiles,
   SKILL_TARGETS,
   type SkillScope,
@@ -31,41 +31,21 @@ export async function runSkillInstallInteractive(options: {
   targets?: string[];
   json?: boolean;
 }): Promise<{ scope: SkillScope; files: string[] }> {
-  let scope = options.scope;
+  const scope: SkillScope = options.scope ?? 'global';
   let targetIds = options.targets;
-
-  if (!scope) {
-    scope = assertNotCancelled(
-      await p.select({
-        message: '¿Dónde deseas instalar la skill de Aloja Kanban para tus agentes de IA?',
-        options: [
-          {
-            value: 'global' as const,
-            label: 'Global (todos tus proyectos)',
-            hint: '~/.agents/skills/aloja-kanban/SKILL.md',
-          },
-          {
-            value: 'project' as const,
-            label: 'Proyecto actual (solo esta carpeta)',
-            hint: './.agents/skills/aloja-kanban/SKILL.md',
-          },
-        ],
-      })
-    );
-  }
 
   if (!targetIds || targetIds.length === 0) {
     if (options.json || !process.stdin.isTTY) {
-      targetIds = ['agents'];
+      targetIds = scope === 'global' ? detectGlobalSkillTargets() : ['agents'];
     } else {
       targetIds = assertNotCancelled(
         await p.multiselect({
-          message: '¿Para qué agentes / carpetas quieres instalar la skill?',
+          message: '¿Para qué agentes / carpetas globales quieres instalar la skill?',
           options: SKILL_TARGETS.map((t) => ({
             value: t.id,
             label: t.label,
           })),
-          initialValues: ['agents'],
+          initialValues: scope === 'global' ? detectGlobalSkillTargets() : ['agents'],
           required: true,
         })
       );
@@ -141,20 +121,18 @@ export async function runSetupWizard(): Promise<void> {
     throw err;
   }
 
-  // 3. Install AI Agent Skill (Global vs Project)
-  let chosenScope: SkillScope | null = null;
+  // 3. Install AI Agent Skill (always Global)
   const wantSkill = assertNotCancelled(
     await p.confirm({
-      message: '¿Quieres instalar la Skill (SKILL.md) para que tus agentes de IA operen esta CLI?',
+      message: '¿Quieres instalar/actualizar la Skill global (SKILL.md) para tus agentes de IA?',
       initialValue: true,
     })
   );
 
   if (wantSkill) {
-    const result = await runSkillInstallInteractive({});
-    chosenScope = result.scope;
+    const result = await runSkillInstallInteractive({ scope: 'global' });
     p.log.success(
-      `Skill instalada (${result.scope === 'global' ? 'Global' : 'Proyecto'}):\n` +
+      `Skill instalada globalmente:\n` +
         result.files.map((f) => `  ${pc.dim('→')} ${pc.cyan(f)}`).join('\n')
     );
   }
@@ -181,13 +159,8 @@ export async function runSetupWizard(): Promise<void> {
     );
 
     if (selectedKey !== '__skip__') {
-      if (chosenScope === 'project') {
-        const localPath = writeLocalProjectConfig(selectedKey);
-        p.log.success(`Proyecto ${pc.green(selectedKey)} vinculado en ${pc.cyan(localPath)}`);
-      } else {
-        writeStoredConfig({ defaultProjectKey: selectedKey });
-        p.log.success(`Proyecto por defecto configurado globalmente: ${pc.green(selectedKey)}`);
-      }
+      writeStoredConfig({ defaultProjectKey: selectedKey });
+      p.log.success(`Proyecto por defecto configurado globalmente: ${pc.green(selectedKey)}`);
     }
   } else {
     p.log.info('Aún no tienes proyectos asignados. Crea uno en la web o pide acceso a un Admin.');
@@ -279,40 +252,43 @@ export function registerSetupCommands(program: Command): void {
 
   skillCmd
     .command('install')
-    .description('Instala la skill aloja-kanban de forma global o en el proyecto actual')
+    .description('Instala la skill aloja-kanban de forma global (por defecto)')
     .option('-g, --global', 'Instala globalmente en tu usuario (~/.agents/skills/...)')
     .option('-p, --project', 'Instala solo en el proyecto actual (./.agents/skills/...)')
     .option(
       '-t, --targets <list>',
-      'Destinos separados por coma: agents,claude,cursor (por defecto interactivo o agents)'
+      'Destinos separados por coma: agents,claude,cursor (por defecto detección automática)'
     )
+    .option('-q, --quiet', 'Modo silencioso para postinstall (omite CI/Vercel y nunca falla)')
     .option('--json', 'Salida en formato JSON')
     .action(
       async (opts: {
         global?: boolean;
         project?: boolean;
         targets?: string;
+        quiet?: boolean;
         json?: boolean;
       }) => {
         try {
+          if (opts.quiet) {
+            if (process.env.CI || process.env.VERCEL) return;
+            const targetIds = opts.targets
+              ? opts.targets.split(',').map((s) => s.trim()).filter(Boolean)
+              : detectGlobalSkillTargets();
+            installSkillFiles({ scope: opts.project ? 'project' : 'global', targetIds });
+            return;
+          }
+
           if (opts.global && opts.project) {
             throw new Error('Usa solo --global o --project, no ambos a la vez.');
           }
-          const scope: SkillScope | undefined = opts.global
-            ? 'global'
-            : opts.project
-              ? 'project'
-              : undefined;
+          const scope: SkillScope = opts.project ? 'project' : 'global';
           const targets = opts.targets
             ? opts.targets
                 .split(',')
                 .map((s) => s.trim())
                 .filter(Boolean)
             : undefined;
-
-          if (opts.json && !scope) {
-            throw new Error('Con --json debes especificar --global o --project.');
-          }
 
           const result = await runSkillInstallInteractive({
             scope,
@@ -331,6 +307,7 @@ export function registerSetupCommands(program: Command): void {
             }
           }
         } catch (err) {
+          if (opts.quiet) return;
           fail(err, Boolean(opts.json));
         }
       }

@@ -130,6 +130,17 @@ aloja stories assign <CODE> <username> --json
 - Si una columna no existe, consulta \`aloja columns list --json\` para usar el \`slug\` exacto.
 `;
 
+export function detectGlobalSkillTargets(): string[] {
+  const targets = ['agents'];
+  if (fs.existsSync(path.join(os.homedir(), '.claude'))) {
+    targets.push('claude');
+  }
+  if (fs.existsSync(path.join(os.homedir(), '.cursor'))) {
+    targets.push('cursor');
+  }
+  return targets;
+}
+
 export function installSkillFiles(options: {
   scope: SkillScope;
   targetIds: string[];

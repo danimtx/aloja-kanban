@@ -16,6 +16,7 @@
     "build": "npm run build --workspace=@aloja/web && npm run build --workspace=@aloja/cli",
     "build:web": "npm run build --workspace=@aloja/web",
     "build:cli": "npm run build --workspace=@aloja/cli",
+    "postinstall": "node apps/cli/dist/index.js skill install --global --quiet",
     "typecheck": "npm run typecheck --workspace=@aloja/web && npm run typecheck --workspace=@aloja/cli"
   }
 }

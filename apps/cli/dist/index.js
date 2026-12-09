@@ -25924,6 +25924,16 @@ aloja stories assign <CODE> <username> --json
 - Si \`aloja\` responde que falta configuraci\xF3n o sesi\xF3n, indica al usuario que ejecute \`aloja setup\` o \`aloja login\` en su terminal (nunca pidas ni guardes contrase\xF1as en archivos del repositorio).
 - Si una columna no existe, consulta \`aloja columns list --json\` para usar el \`slug\` exacto.
 `;
+function detectGlobalSkillTargets() {
+  const targets = ["agents"];
+  if (fs2.existsSync(path2.join(os2.homedir(), ".claude"))) {
+    targets.push("claude");
+  }
+  if (fs2.existsSync(path2.join(os2.homedir(), ".cursor"))) {
+    targets.push("cursor");
+  }
+  return targets;
+}
 function installSkillFiles(options) {
   const cwd = path2.resolve(options.cwd ?? process.cwd());
   const writtenPaths = [];
@@ -25948,39 +25958,20 @@ function assertNotCancelled(value) {
   return value;
 }
 async function runSkillInstallInteractive(options) {
-  let scope = options.scope;
+  const scope = options.scope ?? "global";
   let targetIds = options.targets;
-  if (!scope) {
-    scope = assertNotCancelled(
-      await ve({
-        message: "\xBFD\xF3nde deseas instalar la skill de Aloja Kanban para tus agentes de IA?",
-        options: [
-          {
-            value: "global",
-            label: "Global (todos tus proyectos)",
-            hint: "~/.agents/skills/aloja-kanban/SKILL.md"
-          },
-          {
-            value: "project",
-            label: "Proyecto actual (solo esta carpeta)",
-            hint: "./.agents/skills/aloja-kanban/SKILL.md"
-          }
-        ]
-      })
-    );
-  }
   if (!targetIds || targetIds.length === 0) {
     if (options.json || !process.stdin.isTTY) {
-      targetIds = ["agents"];
+      targetIds = scope === "global" ? detectGlobalSkillTargets() : ["agents"];
     } else {
       targetIds = assertNotCancelled(
         await fe({
-          message: "\xBFPara qu\xE9 agentes / carpetas quieres instalar la skill?",
+          message: "\xBFPara qu\xE9 agentes / carpetas globales quieres instalar la skill?",
           options: SKILL_TARGETS.map((t) => ({
             value: t.id,
             label: t.label
           })),
-          initialValues: ["agents"],
+          initialValues: scope === "global" ? detectGlobalSkillTargets() : ["agents"],
           required: true
         })
       );
@@ -26044,18 +26035,16 @@ async function runSetupWizard() {
     spin.stop("Error de autenticaci\xF3n");
     throw err;
   }
-  let chosenScope = null;
   const wantSkill = assertNotCancelled(
     await ye({
-      message: "\xBFQuieres instalar la Skill (SKILL.md) para que tus agentes de IA operen esta CLI?",
+      message: "\xBFQuieres instalar/actualizar la Skill global (SKILL.md) para tus agentes de IA?",
       initialValue: true
     })
   );
   if (wantSkill) {
-    const result = await runSkillInstallInteractive({});
-    chosenScope = result.scope;
+    const result = await runSkillInstallInteractive({ scope: "global" });
     M2.success(
-      `Skill instalada (${result.scope === "global" ? "Global" : "Proyecto"}):
+      `Skill instalada globalmente:
 ` + result.files.map((f) => `  ${import_picocolors7.default.dim("\u2192")} ${import_picocolors7.default.cyan(f)}`).join("\n")
     );
   }
@@ -26075,13 +26064,8 @@ async function runSetupWizard() {
       })
     );
     if (selectedKey !== "__skip__") {
-      if (chosenScope === "project") {
-        const localPath = writeLocalProjectConfig(selectedKey);
-        M2.success(`Proyecto ${import_picocolors7.default.green(selectedKey)} vinculado en ${import_picocolors7.default.cyan(localPath)}`);
-      } else {
-        writeStoredConfig({ defaultProjectKey: selectedKey });
-        M2.success(`Proyecto por defecto configurado globalmente: ${import_picocolors7.default.green(selectedKey)}`);
-      }
+      writeStoredConfig({ defaultProjectKey: selectedKey });
+      M2.success(`Proyecto por defecto configurado globalmente: ${import_picocolors7.default.green(selectedKey)}`);
     }
   } else {
     M2.info("A\xFAn no tienes proyectos asignados. Crea uno en la web o pide acceso a un Admin.");
@@ -26151,20 +26135,23 @@ function registerSetupCommands(program3) {
     }
   });
   const skillCmd = program3.command("skill").description("Gestiona la Skill (SKILL.md) para agentes de IA");
-  skillCmd.command("install").description("Instala la skill aloja-kanban de forma global o en el proyecto actual").option("-g, --global", "Instala globalmente en tu usuario (~/.agents/skills/...)").option("-p, --project", "Instala solo en el proyecto actual (./.agents/skills/...)").option(
+  skillCmd.command("install").description("Instala la skill aloja-kanban de forma global (por defecto)").option("-g, --global", "Instala globalmente en tu usuario (~/.agents/skills/...)").option("-p, --project", "Instala solo en el proyecto actual (./.agents/skills/...)").option(
     "-t, --targets <list>",
-    "Destinos separados por coma: agents,claude,cursor (por defecto interactivo o agents)"
-  ).option("--json", "Salida en formato JSON").action(
+    "Destinos separados por coma: agents,claude,cursor (por defecto detecci\xF3n autom\xE1tica)"
+  ).option("-q, --quiet", "Modo silencioso para postinstall (omite CI/Vercel y nunca falla)").option("--json", "Salida en formato JSON").action(
     async (opts) => {
       try {
+        if (opts.quiet) {
+          if (process.env.CI || process.env.VERCEL) return;
+          const targetIds = opts.targets ? opts.targets.split(",").map((s) => s.trim()).filter(Boolean) : detectGlobalSkillTargets();
+          installSkillFiles({ scope: opts.project ? "project" : "global", targetIds });
+          return;
+        }
         if (opts.global && opts.project) {
           throw new Error("Usa solo --global o --project, no ambos a la vez.");
         }
-        const scope = opts.global ? "global" : opts.project ? "project" : void 0;
+        const scope = opts.project ? "project" : "global";
         const targets = opts.targets ? opts.targets.split(",").map((s) => s.trim()).filter(Boolean) : void 0;
-        if (opts.json && !scope) {
-          throw new Error("Con --json debes especificar --global o --project.");
-        }
         const result = await runSkillInstallInteractive({
           scope,
           targets,
@@ -26181,6 +26168,7 @@ function registerSetupCommands(program3) {
           }
         }
       } catch (err) {
+        if (opts.quiet) return;
         fail(err, Boolean(opts.json));
       }
     }
