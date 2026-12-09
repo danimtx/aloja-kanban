@@ -16,7 +16,6 @@
     "build": "npm run build --workspace=@aloja/web && npm run build --workspace=@aloja/cli",
     "build:web": "npm run build --workspace=@aloja/web",
     "build:cli": "npm run build --workspace=@aloja/cli",
-    "prepare": "npm run build --workspace=@aloja/cli",
     "typecheck": "npm run typecheck --workspace=@aloja/web && npm run typecheck --workspace=@aloja/cli"
   }
 }

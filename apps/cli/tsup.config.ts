@@ -9,8 +9,14 @@ export default defineConfig({
   clean: true,
   sourcemap: false,
   dts: false,
-  noExternal: ['@aloja/shared'],
+  noExternal: [
+    '@aloja/shared',
+    '@clack/prompts',
+    '@supabase/supabase-js',
+    'commander',
+    'picocolors',
+  ],
   banner: {
-    js: '#!/usr/bin/env node',
+    js: "#!/usr/bin/env node\nimport { createRequire as __alojaCreateRequire } from 'node:module';\nconst require = __alojaCreateRequire(import.meta.url);",
   },
 });
