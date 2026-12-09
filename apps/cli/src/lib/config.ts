@@ -11,6 +11,7 @@ export interface AlojaConfig {
 export interface AlojaSession {
   access_token: string;
   refresh_token: string;
+  expires_at?: number;
   user_id: string;
   username: string;
   saved_at: string;
@@ -97,10 +98,12 @@ export function readSession(): AlojaSession | null {
 
 export function writeSession(session: AlojaSession): void {
   ensureConfigDir();
-  fs.writeFileSync(SESSION_FILE, JSON.stringify(session, null, 2) + '\n', {
+  const tmpFile = `${SESSION_FILE}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmpFile, JSON.stringify(session, null, 2) + '\n', {
     encoding: 'utf8',
     mode: 0o600,
   });
+  fs.renameSync(tmpFile, SESSION_FILE);
 }
 
 export function clearSession(): void {

@@ -4266,10 +4266,12 @@ function readSession() {
 }
 function writeSession(session) {
   ensureConfigDir();
-  fs.writeFileSync(SESSION_FILE, JSON.stringify(session, null, 2) + "\n", {
+  const tmpFile = `${SESSION_FILE}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmpFile, JSON.stringify(session, null, 2) + "\n", {
     encoding: "utf8",
     mode: 384
   });
+  fs.renameSync(tmpFile, SESSION_FILE);
 }
 function clearSession() {
   if (fs.existsSync(SESSION_FILE)) {
@@ -25474,6 +25476,34 @@ function usernameToEmail(username) {
 }
 
 // src/lib/supabase.ts
+function getJwtExp(token) {
+  try {
+    const parts = token.split(".");
+    if (parts.length < 2) return null;
+    const payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
+    return typeof payload.exp === "number" ? payload.exp : null;
+  } catch {
+    return null;
+  }
+}
+function isTokenExpiringSoon(session, bufferSeconds = 120) {
+  const exp = session.expires_at ?? getJwtExp(session.access_token);
+  if (!exp) return true;
+  const nowSec = Math.floor(Date.now() / 1e3);
+  return exp - nowSec <= bufferSeconds;
+}
+function isAuthInvalidError(err) {
+  if (!err) return false;
+  const msg = (err.message || "").toLowerCase();
+  const code = (err.code || "").toLowerCase();
+  if (code.includes("refresh_token") || code.includes("invalid_grant") || code.includes("session_not_found") || msg.includes("refresh token") || msg.includes("invalid grant") || msg.includes("already used")) {
+    return true;
+  }
+  return err.status === 400 || err.status === 401;
+}
+function sleep3(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 function createBaseSupabaseClient() {
   const config = resolveConfig();
   if (!config) {
@@ -25507,6 +25537,7 @@ async function signInWithUsername(username, password) {
   writeSession({
     access_token: data.session.access_token,
     refresh_token: data.session.refresh_token,
+    expires_at: data.session.expires_at ?? getJwtExp(data.session.access_token) ?? void 0,
     user_id: data.user.id,
     username: profile.username,
     saved_at: (/* @__PURE__ */ new Date()).toISOString()
@@ -25518,34 +25549,104 @@ async function signInWithUsername(username, password) {
   };
 }
 async function requireAuth() {
-  const session = readSession();
+  let session = readSession();
   if (!session) {
     throw new Error("No has iniciado sesi\xF3n. Ejecuta `aloja login` o `aloja setup`.");
   }
   const supabase = createBaseSupabaseClient();
-  const { data, error } = await supabase.auth.setSession({
-    access_token: session.access_token,
-    refresh_token: session.refresh_token
-  });
-  if (error || !data.session || !data.user) {
-    clearSession();
-    throw new Error("Tu sesi\xF3n expir\xF3 o es inv\xE1lida. Inicia sesi\xF3n de nuevo con `aloja login`.");
-  }
-  if (data.session.access_token !== session.access_token || data.session.refresh_token !== session.refresh_token) {
-    writeSession({
-      ...session,
-      access_token: data.session.access_token,
-      refresh_token: data.session.refresh_token,
-      saved_at: (/* @__PURE__ */ new Date()).toISOString()
+  let activeSession = null;
+  let activeUserId = null;
+  if (isTokenExpiringSoon(session)) {
+    const { data, error } = await supabase.auth.refreshSession({
+      refresh_token: session.refresh_token
     });
+    if (data.session && data.user) {
+      activeSession = data.session;
+      activeUserId = data.user.id;
+      writeSession({
+        ...session,
+        access_token: data.session.access_token,
+        refresh_token: data.session.refresh_token,
+        expires_at: data.session.expires_at ?? getJwtExp(data.session.access_token) ?? void 0,
+        saved_at: (/* @__PURE__ */ new Date()).toISOString()
+      });
+    } else {
+      await sleep3(200);
+      const latestOnDisk = readSession();
+      if (latestOnDisk && latestOnDisk.refresh_token !== session.refresh_token) {
+        session = latestOnDisk;
+        const retry = await supabase.auth.setSession({
+          access_token: session.access_token,
+          refresh_token: session.refresh_token
+        });
+        if (retry.data.session && retry.data.user) {
+          activeSession = retry.data.session;
+          activeUserId = retry.data.user.id;
+        }
+      }
+      if (!activeSession) {
+        if (isAuthInvalidError(error)) {
+          clearSession();
+          throw new Error(
+            "Tu sesi\xF3n expir\xF3 o fue revocada. Inicia sesi\xF3n de nuevo con `aloja login`."
+          );
+        }
+        throw new Error(
+          `No se pudo renovar la sesi\xF3n (error temporal de red/servidor): ${error?.message || "desconocido"}. Reintenta en unos segundos.`
+        );
+      }
+    }
+  } else {
+    const { data, error } = await supabase.auth.setSession({
+      access_token: session.access_token,
+      refresh_token: session.refresh_token
+    });
+    if (data.session && data.user) {
+      activeSession = data.session;
+      activeUserId = data.user.id;
+      if (data.session.access_token !== session.access_token || data.session.refresh_token !== session.refresh_token) {
+        writeSession({
+          ...session,
+          access_token: data.session.access_token,
+          refresh_token: data.session.refresh_token,
+          expires_at: data.session.expires_at ?? getJwtExp(data.session.access_token) ?? void 0,
+          saved_at: (/* @__PURE__ */ new Date()).toISOString()
+        });
+      }
+    } else {
+      const refreshed = await supabase.auth.refreshSession({
+        refresh_token: session.refresh_token
+      });
+      if (refreshed.data.session && refreshed.data.user) {
+        activeSession = refreshed.data.session;
+        activeUserId = refreshed.data.user.id;
+        writeSession({
+          ...session,
+          access_token: refreshed.data.session.access_token,
+          refresh_token: refreshed.data.session.refresh_token,
+          expires_at: refreshed.data.session.expires_at ?? getJwtExp(refreshed.data.session.access_token) ?? void 0,
+          saved_at: (/* @__PURE__ */ new Date()).toISOString()
+        });
+      } else {
+        if (isAuthInvalidError(refreshed.error ?? error)) {
+          clearSession();
+          throw new Error(
+            "Tu sesi\xF3n expir\xF3 o es inv\xE1lida. Inicia sesi\xF3n de nuevo con `aloja login`."
+          );
+        }
+        throw new Error(
+          `No se pudo validar tu sesi\xF3n (error temporal): ${(refreshed.error ?? error)?.message || "desconocido"}.`
+        );
+      }
+    }
   }
-  const { data: profile, error: profileError } = await supabase.from("profiles").select("*").eq("id", data.user.id).single();
+  const { data: profile, error: profileError } = await supabase.from("profiles").select("*").eq("id", activeUserId).single();
   if (profileError || !profile) {
     throw new Error(profileError?.message || "No se pudo cargar tu perfil.");
   }
   return {
     supabase,
-    userId: data.user.id,
+    userId: activeUserId,
     profile
   };
 }
