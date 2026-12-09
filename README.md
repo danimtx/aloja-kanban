@@ -84,10 +84,11 @@ El repositorio ya incluye [vercel.json](./vercel.json) configurado para compilar
 
 ## 3. Instalar y usar la CLI (`aloja`)
 
-### Opción A — Instalar con un comando desde GitHub
+### Opción A — Instalar con un comando desde GitHub (CLI + Skill global)
 ```bash
-npm install -g github:TU_USUARIO/aloja-kanban
+npm install -g https://github.com/danimtx/aloja-kanban/archive/refs/heads/main.tar.gz
 ```
+Al instalarse, el `postinstall` instala automáticamente la Skill (`SKILL.md`) de forma global en `~/.agents/skills/aloja-kanban/SKILL.md` (y en `~/.claude/skills` / `~/.cursor/skills` si existen).
 
 ### Opción B — Instalar localmente desde este repositorio
 ```bash
