@@ -8,15 +8,19 @@
     "packages/*"
   ],
   "bin": {
-    "aloja": "./apps/cli/dist/index.js"
+    "aloja": "./bin/aloja.js"
   },
+  "files": [
+    "bin/aloja.js",
+    "README.md"
+  ],
   "scripts": {
     "dev": "npm run dev --workspace=@aloja/web",
     "dev:cli": "npm run dev --workspace=@aloja/cli",
     "build": "npm run build --workspace=@aloja/web && npm run build --workspace=@aloja/cli",
     "build:web": "npm run build --workspace=@aloja/web",
     "build:cli": "npm run build --workspace=@aloja/cli",
-    "postinstall": "node apps/cli/dist/index.js skill install --global --quiet",
+    "postinstall": "node bin/aloja.js skill install --global --quiet",
     "typecheck": "npm run typecheck --workspace=@aloja/web && npm run typecheck --workspace=@aloja/cli"
   }
 }
