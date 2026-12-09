@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="t2 d2">
+  <title id="t2">Aloja Kanban - Maní Geométrico</title>
+  <desc id="d2">Silueta geométrica de maní tostado con tarjetas Kanban internas sobre fondo oscuro</desc>
+  <defs>
+    <linearGradient id="peanut-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="55%" stop-color="#E2A856" />
+      <stop offset="100%" stop-color="#B87333" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#A3E635" />
+  <!-- Silueta de maní inclinada -->
+  <g transform="rotate(-24 32 32)">
+    <path d="M22 18 C22 11.5 26.5 8 32 8 C37.5 8 42 11.5 42 18 C42 22.8 39 25.5 39 32 C39 38.5 43 41.2 43 46.5 C43 52.8 38 56 32 56 C26 56 21 52.8 21 46.5 C21 41.2 25 38.5 25 32 C25 25.5 22 22.8 22 18 Z" fill="#0D0D0F" />
+    <!-- Cáscara interna / columnas Kanban -->
+    <rect x="27" y="16" width="10" height="4.5" rx="2.2" fill="url(#peanut-grad)" />
+    <rect x="28.5" y="24" width="7" height="4.5" rx="2.2" fill="#A3E635" />
+    <rect x="26.5" y="36" width="11" height="4.5" rx="2.2" fill="url(#peanut-grad)" />
+    <rect x="27.5" y="44" width="9" height="4.5" rx="2.2" fill="#FEF3C7" />
+  </g>
+</svg>

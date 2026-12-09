@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="t4 d4">
+  <title id="t4">Aloja Kanban - Monograma A</title>
+  <desc id="d4">Monograma geométrico A con gota de aloja de maní y acento verde lima</desc>
+  <defs>
+    <linearGradient id="drop-amber" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FEF3C7" />
+      <stop offset="100%" stop-color="#D99445" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#0D0D0F" />
+  <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" fill="none" stroke="#A3E635" stroke-width="2" opacity="0.7" />
+  <!-- Letra A geométrica -->
+  <path d="M16 50 L28.5 14 H35.5 L48 50 H40.5 L32 24.5 L23.5 50 Z" fill="#A3E635" />
+  <!-- Gota de aloja de maní en el centro -->
+  <path d="M32 32 C32 32 38.5 39.2 38.5 44 C38.5 47.6 35.6 50.5 32 50.5 C28.4 50.5 25.5 47.6 25.5 44 C25.5 39.2 32 32 32 32 Z" fill="url(#drop-amber)" />
+</svg>

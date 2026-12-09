@@ -1,0 +1,5 @@
+[functions.auth-register]
+verify_jwt = false
+
+[functions.auth-update-username]
+verify_jwt = true

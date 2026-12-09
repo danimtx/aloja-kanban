@@ -1,0 +1,22 @@
+{
+  "name": "aloja-kanban",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "bin": {
+    "aloja": "./apps/cli/dist/index.js"
+  },
+  "scripts": {
+    "dev": "npm run dev --workspace=@aloja/web",
+    "dev:cli": "npm run dev --workspace=@aloja/cli",
+    "build": "npm run build --workspace=@aloja/web && npm run build --workspace=@aloja/cli",
+    "build:web": "npm run build --workspace=@aloja/web",
+    "build:cli": "npm run build --workspace=@aloja/cli",
+    "prepare": "npm run build --workspace=@aloja/cli",
+    "typecheck": "npm run typecheck --workspace=@aloja/web && npm run typecheck --workspace=@aloja/cli"
+  }
+}

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="t6 d6">
+  <title id="t6">Aloja Kanban - Vaso Lima y Maní (Fusión 1+2 Alt)</title>
+  <desc id="d6">Fondo verde lima con vaso oscuro de aloja, espuma cremosa, columnas Kanban doradas y detalle de maní</desc>
+  <defs>
+    <linearGradient id="mix2-amber" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="100%" stop-color="#D9903B" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#A3E635" />
+
+  <!-- Vaso oscuro audaz -->
+  <path d="M16.5 22 H47.5 L43.6 50.5 C43.2 53.2 40.9 55 38.2 55 H25.8 C23.1 55 20.8 53.2 20.4 50.5 Z" fill="#0D0D0F" />
+
+  <!-- Espuma cremosa con forma de maní estilizado arriba -->
+  <path d="M15.5 21 C15.5 16.2 20 13.5 24.5 15.2 C27 12.2 33 11.8 36.2 14.8 C40.5 13.4 48.5 15.6 48.5 21 C48.5 23.2 46.6 24.6 44.2 24.6 H19.8 C17.4 24.6 15.5 23.2 15.5 21 Z" fill="#FEF3C7" stroke="#0D0D0F" stroke-width="2" />
+
+  <!-- Silueta de maní en la parte derecha de la espuma -->
+  <g transform="translate(46.5 15) rotate(24)">
+    <path d="M-4 -7 C-4 -9.5 -2 -11 0 -11 C2 -11 4 -9.5 4 -7 C4 -5.2 2.8 -4 2.8 -1.5 C2.8 1 4.4 2.2 4.4 4.5 C4.4 7.2 2.4 8.8 0 8.8 C-2.4 8.8 -4.4 7.2 -4.4 4.5 C-4.4 2.2 -2.8 1 -2.8 -1.5 C-2.8 -4 -4 -5.2 -4 -7 Z" fill="url(#mix2-amber)" stroke="#0D0D0F" stroke-width="1.8" />
+  </g>
+
+  <!-- 3 columnas Kanban doradas + lima dentro del vaso oscuro -->
+  <rect x="24" y="29.5" width="4" height="17" rx="2" fill="url(#mix2-amber)" />
+  <rect x="30" y="29.5" width="4" height="12.5" rx="2" fill="#A3E635" />
+  <rect x="36" y="29.5" width="4" height="19" rx="2" fill="#FEF3C7" />
+</svg>
