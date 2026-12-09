@@ -25,7 +25,7 @@ import { KanbanBoard } from '@/components/organisms/KanbanBoard';
 import { StoryListView } from '@/components/organisms/StoryListView';
 import { ProjectsView } from '@/components/organisms/ProjectsView';
 import { UsersView } from '@/components/organisms/UsersView';
-import { StoryModal } from '@/components/organisms/StoryModal';
+import { StoryDrawer } from '@/components/organisms/StoryDrawer';
 import { ProfileModal } from '@/components/organisms/ProfileModal';
 import { ProjectModal } from '@/components/organisms/ProjectModal';
 import { MembersModal } from '@/components/organisms/MembersModal';
@@ -53,9 +53,9 @@ export function WorkspacePage() {
   const [filterTag, setFilterTag] = useState<string | 'all'>('all');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Modals state
-  const [storyModalOpen, setStoryModalOpen] = useState(false);
-  const [editingStory, setEditingStory] = useState<Story | null>(null);
+  // Modals & Drawer state
+  const [storyDrawerOpen, setStoryDrawerOpen] = useState(false);
+  const [editingStoryId, setEditingStoryId] = useState<string | null>(null);
   const [defaultColumnId, setDefaultColumnId] = useState('');
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [projectModalOpen, setProjectModalOpen] = useState(false);
@@ -77,6 +77,8 @@ export function WorkspacePage() {
     if (activeProjectId) {
       localStorage.setItem(LAST_PROJECT_KEY, activeProjectId);
     }
+    setStoryDrawerOpen(false);
+    setEditingStoryId(null);
   }, [activeProjectId]);
 
   const toggleSidebarCollapsed = () => {
@@ -129,9 +131,9 @@ export function WorkspacePage() {
   const mutations = useBoardMutations(activeProjectId);
 
   const liveEditingStory = useMemo(() => {
-    if (!editingStory) return null;
-    return allStories.find((s) => s.id === editingStory.id) ?? editingStory;
-  }, [allStories, editingStory]);
+    if (!editingStoryId) return null;
+    return allStories.find((s) => s.id === editingStoryId) ?? null;
+  }, [allStories, editingStoryId]);
 
   const myStoriesCount = useMemo(
     () =>
@@ -187,16 +189,16 @@ export function WorkspacePage() {
     return counts;
   }, [allStories]);
 
-  const openNewStoryModal = (colId?: string) => {
-    setEditingStory(null);
+  const openNewStoryDrawer = (colId?: string) => {
+    setEditingStoryId(null);
     setDefaultColumnId(colId || columns[0]?.id || '');
-    setStoryModalOpen(true);
+    setStoryDrawerOpen(true);
   };
 
-  const openEditStoryModal = (story: Story) => {
-    setEditingStory(story);
+  const openEditStoryDrawer = (story: Story) => {
+    setEditingStoryId(story.id);
     setDefaultColumnId(story.column_id);
-    setStoryModalOpen(true);
+    setStoryDrawerOpen(true);
   };
 
   const openNewProjectModal = () => {
@@ -251,9 +253,40 @@ export function WorkspacePage() {
           isAdmin={Boolean(isAdmin)}
           onOpenProjectsView={() => setActiveSection('projects')}
           onNewProject={openNewProjectModal}
-          onNewStory={() => openNewStoryModal()}
+          onNewStory={() => openNewStoryDrawer()}
           onToggleMobileMenu={() => setMobileMenuOpen((v) => !v)}
         />
+      }
+      overlay={
+        activeProject ? (
+          <StoryDrawer
+            open={storyDrawerOpen}
+            onClose={() => {
+              setStoryDrawerOpen(false);
+              setEditingStoryId(null);
+            }}
+            projectId={activeProject.id}
+            currentUserId={profile.id}
+            story={liveEditingStory}
+            defaultColumnId={defaultColumnId}
+            columns={columns}
+            members={assignableUsers}
+            tags={tags}
+            onCreateStory={(input) => mutations.saveStory.mutateAsync(input)}
+            onPatchStory={(input) => mutations.patchStory.mutateAsync(input)}
+            onSyncTags={(input) => mutations.syncStoryTags.mutateAsync(input)}
+            onCreateTag={(input) => mutations.createTag.mutateAsync(input)}
+            onUploadAttachment={(input) => mutations.uploadAttachment.mutateAsync(input)}
+            onDeleteAttachment={(att) => mutations.deleteAttachment.mutateAsync(att)}
+            onToggleArchive={(id, archive) =>
+              mutations.toggleArchiveStory.mutateAsync({ id, archive })
+            }
+            onDeleteStory={(id) => mutations.deleteStory.mutateAsync(id)}
+            onStoryCreated={(createdId) => {
+              setEditingStoryId(createdId);
+            }}
+          />
+        ) : null
       }
     >
       {projectsQuery.isLoading ? (
@@ -344,8 +377,9 @@ export function WorkspacePage() {
             <KanbanBoard
               columns={columns}
               stories={filteredStories}
-              onAddStory={openNewStoryModal}
-              onSelectStory={openEditStoryModal}
+              selectedStoryId={storyDrawerOpen ? editingStoryId : null}
+              onAddStory={openNewStoryDrawer}
+              onSelectStory={openEditStoryDrawer}
               onMoveStory={(storyId, columnId, position) =>
                 mutations.moveStory.mutate({ storyId, columnId, position })
               }
@@ -354,39 +388,17 @@ export function WorkspacePage() {
             <StoryListView
               stories={filteredStories}
               columns={columns}
+              selectedStoryId={storyDrawerOpen ? editingStoryId : null}
               emptyMessage={
                 viewMode === 'archived'
                   ? 'No hay Historias de Usuario archivadas.'
                   : 'No hay Historias de Usuario que coincidan con los filtros.'
               }
-              onSelectStory={openEditStoryModal}
+              onSelectStory={openEditStoryDrawer}
             />
           )}
         </>
       )}
-
-      {/* Modals */}
-      {activeProject ? (
-        <StoryModal
-          open={storyModalOpen}
-          onClose={() => setStoryModalOpen(false)}
-          projectId={activeProject.id}
-          currentUserId={profile.id}
-          story={liveEditingStory}
-          defaultColumnId={defaultColumnId}
-          columns={columns}
-          members={assignableUsers}
-          tags={tags}
-          onSave={(input) => mutations.saveStory.mutateAsync(input)}
-          onCreateTag={(input) => mutations.createTag.mutateAsync(input)}
-          onUploadAttachment={(input) => mutations.uploadAttachment.mutateAsync(input)}
-          onDeleteAttachment={(att) => mutations.deleteAttachment.mutateAsync(att)}
-          onToggleArchive={(id, archive) =>
-            mutations.toggleArchiveStory.mutateAsync({ id, archive })
-          }
-          onDeleteStory={(id) => mutations.deleteStory.mutateAsync(id)}
-        />
-      ) : null}
 
       <ProfileModal
         open={profileModalOpen}

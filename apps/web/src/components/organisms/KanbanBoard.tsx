@@ -18,6 +18,7 @@ import { KanbanColumn } from '@/components/organisms/KanbanColumn';
 interface KanbanBoardProps {
   columns: BoardColumn[];
   stories: Story[];
+  selectedStoryId?: string | null;
   onAddStory: (columnId: string) => void;
   onSelectStory: (story: Story) => void;
   onMoveStory: (storyId: string, columnId: string, position: number) => void;
@@ -26,6 +27,7 @@ interface KanbanBoardProps {
 export function KanbanBoard({
   columns,
   stories,
+  selectedStoryId = null,
   onAddStory,
   onSelectStory,
   onMoveStory,
@@ -123,6 +125,7 @@ export function KanbanBoard({
             key={column.id}
             column={column}
             stories={storiesByColumn.get(column.id) ?? []}
+            selectedStoryId={selectedStoryId}
             onAddStory={onAddStory}
             onSelectStory={onSelectStory}
           />

@@ -7,6 +7,7 @@ import { StoryCard } from '@/components/molecules/StoryCard';
 interface KanbanColumnProps {
   column: BoardColumn;
   stories: Story[];
+  selectedStoryId?: string | null;
   onAddStory: (columnId: string) => void;
   onSelectStory: (story: Story) => void;
 }
@@ -14,6 +15,7 @@ interface KanbanColumnProps {
 export function KanbanColumn({
   column,
   stories,
+  selectedStoryId = null,
   onAddStory,
   onSelectStory,
 }: KanbanColumnProps) {
@@ -66,7 +68,12 @@ export function KanbanColumn({
           strategy={verticalListSortingStrategy}
         >
           {stories.map((story) => (
-            <StoryCard key={story.id} story={story} onClick={onSelectStory} />
+            <StoryCard
+              key={story.id}
+              story={story}
+              isSelected={story.id === selectedStoryId}
+              onClick={onSelectStory}
+            />
           ))}
         </SortableContext>
 

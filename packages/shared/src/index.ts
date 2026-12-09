@@ -84,11 +84,14 @@ export interface Story {
   position: number;
   assignee_id: string | null;
   created_by: string | null;
+  updated_by?: string | null;
   archived_at: string | null;
   metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
   assignee?: Profile | null;
+  creator?: Profile | null;
+  updater?: Profile | null;
   tags?: Tag[];
   attachments?: StoryAttachment[];
 }

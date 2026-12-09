@@ -7,6 +7,7 @@ import { formatDueDate, isOverdue } from '@/lib/date';
 interface StoryListViewProps {
   stories: Story[];
   columns: BoardColumn[];
+  selectedStoryId?: string | null;
   emptyMessage?: string;
   onSelectStory: (story: Story) => void;
 }
@@ -14,6 +15,7 @@ interface StoryListViewProps {
 export function StoryListView({
   stories,
   columns,
+  selectedStoryId = null,
   emptyMessage = 'No hay historias de usuario que coincidan.',
   onSelectStory,
 }: StoryListViewProps) {
@@ -55,7 +57,11 @@ export function StoryListView({
                 <tr
                   key={story.id}
                   onClick={() => onSelectStory(story)}
-                  className="cursor-pointer transition-colors hover:bg-[#1c1c22]"
+                  className={`cursor-pointer transition-colors ${
+                    story.id === selectedStoryId
+                      ? 'bg-[#a3e635]/8 hover:bg-[#a3e635]/12'
+                      : 'hover:bg-[#1c1c22]'
+                  }`}
                 >
                   <td className="px-4 py-3 font-mono font-medium text-[#a3e635]">
                     {story.code}

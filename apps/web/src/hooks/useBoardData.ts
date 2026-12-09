@@ -107,6 +107,8 @@ export function useProjectStories(projectId: string | null) {
           `
           *,
           assignee:profiles!stories_assignee_id_fkey(*),
+          creator:profiles!stories_created_by_fkey(*),
+          updater:profiles!stories_updated_by_fkey(*),
           story_tags(tag:tags(*)),
           attachments:story_attachments(*)
         `,
@@ -493,8 +495,103 @@ export function useBoardMutations(projectId: string | null) {
 
       return storyId;
     },
-    onSuccess: (_d, vars) => {
-      void qc.invalidateQueries({ queryKey: ['stories', vars.project_id] });
+    onSuccess: async (_d, vars) => {
+      await qc.invalidateQueries({ queryKey: ['stories', vars.project_id] });
+    },
+  });
+
+  const patchStory = useMutation({
+    mutationFn: async (input: {
+      storyId: string;
+      projectId: string;
+      patch: Partial<{
+        column_id: string;
+        title: string;
+        description: string;
+        design_url: string | null;
+        acceptance_criteria: AcceptanceCriterion[];
+        priority: StoryPriority;
+        due_date: string | null;
+        assignee_id: string | null;
+      }>;
+      optimisticAssignee?: Profile | null;
+    }) => {
+      const { error } = await supabase
+        .from('stories')
+        .update(input.patch)
+        .eq('id', input.storyId);
+      if (error) throw new Error(error.message);
+    },
+    onMutate: async (vars) => {
+      await qc.cancelQueries({ queryKey: ['stories', vars.projectId] });
+      const previous = qc.getQueryData<Story[]>(['stories', vars.projectId]);
+      if (previous) {
+        qc.setQueryData<Story[]>(
+          ['stories', vars.projectId],
+          previous.map((s) => {
+            if (s.id !== vars.storyId) return s;
+            const next: Story = {
+              ...s,
+              ...vars.patch,
+            };
+            if ('assignee_id' in vars.patch && vars.optimisticAssignee !== undefined) {
+              next.assignee = vars.optimisticAssignee;
+            }
+            return next;
+          }),
+        );
+      }
+      return { previous, projectId: vars.projectId };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.previous) {
+        qc.setQueryData(['stories', ctx.projectId], ctx.previous);
+      }
+    },
+    onSettled: (_d, _err, vars) => {
+      void qc.invalidateQueries({ queryKey: ['stories', vars.projectId] });
+    },
+  });
+
+  const syncStoryTags = useMutation({
+    mutationFn: async (input: {
+      storyId: string;
+      projectId: string;
+      tags: Tag[];
+    }) => {
+      const { error: delErr } = await supabase
+        .from('story_tags')
+        .delete()
+        .eq('story_id', input.storyId);
+      if (delErr) throw new Error(delErr.message);
+
+      if (input.tags.length > 0) {
+        const { error: insErr } = await supabase
+          .from('story_tags')
+          .insert(input.tags.map((t) => ({ story_id: input.storyId, tag_id: t.id })));
+        if (insErr) throw new Error(insErr.message);
+      }
+    },
+    onMutate: async (vars) => {
+      await qc.cancelQueries({ queryKey: ['stories', vars.projectId] });
+      const previous = qc.getQueryData<Story[]>(['stories', vars.projectId]);
+      if (previous) {
+        qc.setQueryData<Story[]>(
+          ['stories', vars.projectId],
+          previous.map((s) =>
+            s.id === vars.storyId ? { ...s, tags: vars.tags } : s,
+          ),
+        );
+      }
+      return { previous, projectId: vars.projectId };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.previous) {
+        qc.setQueryData(['stories', ctx.projectId], ctx.previous);
+      }
+    },
+    onSettled: (_d, _err, vars) => {
+      void qc.invalidateQueries({ queryKey: ['stories', vars.projectId] });
     },
   });
 
@@ -625,6 +722,8 @@ export function useBoardMutations(projectId: string | null) {
     deleteColumn,
     createTag,
     saveStory,
+    patchStory,
+    syncStoryTags,
     moveStory,
     toggleArchiveStory,
     deleteStory,

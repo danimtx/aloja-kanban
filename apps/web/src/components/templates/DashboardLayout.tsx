@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 interface DashboardLayoutProps {
   sidebar: ReactNode;
   topbar: ReactNode;
+  overlay?: ReactNode;
   mobileMenuOpen: boolean;
   onCloseMobileMenu: () => void;
   children: ReactNode;
@@ -11,6 +12,7 @@ interface DashboardLayoutProps {
 export function DashboardLayout({
   sidebar,
   topbar,
+  overlay,
   mobileMenuOpen,
   onCloseMobileMenu,
   children,
@@ -33,11 +35,12 @@ export function DashboardLayout({
       ) : null}
 
       {/* Main Content */}
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
         {topbar}
         <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {children}
         </main>
+        {overlay}
       </div>
     </div>
   );
