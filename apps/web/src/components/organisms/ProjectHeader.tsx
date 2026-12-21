@@ -101,23 +101,25 @@ export function ProjectHeader({
   ];
 
   return (
-    <section className="shrink-0 border-b border-[#222228] bg-[#0f0f12] px-4 pt-5 lg:px-6">
+    <section className="shrink-0 border-b border-white/[0.07] bg-[#0f0f11] px-4 pt-5 lg:px-6">
       {/* Title Row */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
           <ProjectBadge projectKey={project.key} color={project.color} size="md" />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="truncate text-xl font-bold tracking-tight text-[#f4f4f5]">
+              <h1 className="truncate text-xl font-semibold tracking-[-0.01em] text-[#f4f4f5]">
                 {project.name}
               </h1>
-              <span className="inline-flex items-center gap-1 rounded-full border border-red-500/25 bg-red-500/10 px-2.5 py-0.5 text-[11px] font-medium text-red-300">
-                <Lock className="h-3 w-3" />
-                {project.key} · Tablero privado
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-[#16161a] px-2 py-0.5 text-[11px] font-medium text-[#a1a1aa]">
+                <Lock className="h-3 w-3 text-[#787882]" />
+                <span className="font-mono text-[#d4d4d8]">{project.key}</span>
+                <span className="text-[#52525b]">·</span>
+                <span>Tablero privado</span>
               </span>
             </div>
             {project.description ? (
-              <p className="mt-0.5 truncate text-xs text-[#a1a1aa]">
+              <p className="mt-1 truncate text-xs text-[#a1a1aa]">
                 {project.description}
               </p>
             ) : null}
@@ -130,12 +132,10 @@ export function ProjectHeader({
             canAdd={isAdmin}
             onAddClick={onOpenMembers}
           />
-          {isAdmin ? (
-            <Button variant="secondary" size="sm" onClick={onOpenColumns}>
-              <SlidersHorizontal className="h-3.5 w-3.5 text-[#a3e635]" />
-              Columnas
-            </Button>
-          ) : null}
+          <Button variant="secondary" size="sm" onClick={onOpenColumns}>
+            <SlidersHorizontal className="h-3.5 w-3.5 text-[#a1a1aa]" />
+            Columnas
+          </Button>
         </div>
       </div>
 
@@ -184,9 +184,10 @@ export function ProjectHeader({
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <div className="w-48 sm:w-56">
             <SearchInput
+              size="sm"
               value={searchQuery}
               onChange={onSearchChange}
-              placeholder="Buscar título o código..."
+              placeholder="Buscar HU o código"
               shortcut=""
             />
           </div>
@@ -194,15 +195,15 @@ export function ProjectHeader({
           <button
             type="button"
             onClick={onToggleOnlyMine}
-            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors ${
+            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-150 ${
               onlyMine
-                ? 'border-[#a3e635]/50 bg-[#a3e635]/15 text-[#a3e635]'
-                : 'border-[#2a2a33] bg-[#141418] text-[#a1a1aa] hover:border-[#3b3b47] hover:text-[#f4f4f5]'
+                ? 'border-[#a3e635]/45 bg-[#a3e635]/12 text-[#a3e635]'
+                : 'border-white/10 bg-[#16161a] text-[#a1a1aa] hover:border-white/15 hover:text-[#f4f4f5]'
             }`}
           >
             <CheckSquare className="h-3.5 w-3.5" />
             Mis HUs
-            <span className="rounded-full bg-[#24242d] px-1.5 py-0.5 text-[10px] font-semibold text-[#d4d4d8]">
+            <span className="font-mono text-[11px] tabular-nums text-[#787882]">
               {myStoriesCount}
             </span>
           </button>

@@ -4,24 +4,26 @@
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
   --font-mono: "Fira Code", ui-monospace, monospace;
 
-  /* Dark-only Obsidian + Electric Lime palette inspired by reference */
-  --color-canvas: #0d0d0f;
+  /* Dark-only Graphite + Electric Lime palette */
+  --color-canvas: #0f0f11;
   --color-sidebar: #121215;
-  --color-surface: #17171b;
-  --color-card: #1d1d22;
-  --color-card-hover: #232329;
-  --color-elevated: #27272e;
-  --color-border: #26262c;
-  --color-border-strong: #34343d;
+  --color-surface: #16161a;
+  --color-card: #1a1a1f;
+  --color-card-hover: #202026;
+  --color-elevated: #26262d;
+  --color-border: rgba(244, 244, 245, 0.08);
+  --color-border-strong: rgba(244, 244, 245, 0.14);
 
   --color-accent: #a3e635;
   --color-accent-hover: #b4f04b;
-  --color-accent-ink: #0d0d0f;
+  --color-accent-ink: #0f0f11;
 
   --color-ink: #f4f4f5;
   --color-ink-muted: #a1a1aa;
-  --color-ink-subtle: #71717a;
-  --color-danger: #f87171;
+  --color-ink-subtle: #787882;
+  --color-danger: #e5484d;
+
+  --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root {

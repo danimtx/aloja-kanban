@@ -48,33 +48,34 @@ export function UsersView({
       <div className="mx-auto max-w-5xl">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-[#f4f4f5]">
+            <h1 className="text-xl font-semibold tracking-[-0.01em] text-[#f4f4f5]">
               Usuarios y accesos
             </h1>
             <p className="mt-1 text-xs text-[#a1a1aa]">
-              Asigna roles técnicos (Frontend, Backend, Full Stack, QA, etc.) y permisos del workspace.
+              Asigna roles técnicos y permisos del workspace
             </p>
           </div>
           <div className="w-64">
             <SearchInput
+              size="sm"
               value={query}
               onChange={setQuery}
-              placeholder="Buscar usuario o rol..."
+              placeholder="Buscar usuario o rol"
               shortcut=""
             />
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#25252e] bg-[#141418]">
-          <div className="grid grid-cols-12 items-center border-b border-[#24242c] bg-[#18181d] px-5 py-3 text-[11px] font-semibold text-[#8e8e98]">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#16161a]">
+          <div className="grid grid-cols-12 items-center border-b border-white/[0.08] bg-[#1a1a1f] px-5 py-3 text-xs font-medium text-[#a1a1aa]">
             <div className="col-span-5">Usuario</div>
             <div className="col-span-4">Rol técnico</div>
             <div className="col-span-3 text-right">Permiso</div>
           </div>
 
           {filtered.length === 0 ? (
-            <p className="py-12 text-center text-xs text-[#71717a]">
-              No se encontraron usuarios.
+            <p className="py-12 text-center text-xs text-[#787882]">
+              No se encontraron usuarios
             </p>
           ) : (
             <ul className="divide-y divide-[#202028]">

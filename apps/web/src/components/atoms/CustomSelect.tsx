@@ -95,7 +95,7 @@ export function CustomSelect({
   const triggerClasses =
     size === 'sm'
       ? 'h-8 px-2.5 text-xs rounded-lg gap-1.5'
-      : 'h-[38px] px-3 text-sm rounded-lg gap-2';
+      : 'h-9 px-3 text-sm rounded-lg gap-2';
 
   return (
     <div ref={containerRef} className={`relative ${className}`}>
@@ -105,11 +105,12 @@ export function CustomSelect({
         role="combobox"
         aria-expanded={open}
         aria-controls={listboxId}
+        aria-activedescendant={open ? `${listboxId}-opt-${highlightedIdx}` : undefined}
         aria-label={ariaLabel}
         disabled={disabled}
         onClick={() => !disabled && setOpen((v) => !v)}
         onKeyDown={handleKeyDown}
-        className={`flex w-full cursor-pointer items-center justify-between border border-[#2a2a33] bg-[#141418] text-left text-[#f4f4f5] transition-colors hover:border-[#3b3b47] focus-visible:border-[#a3e635] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635]/20 disabled:cursor-not-allowed disabled:opacity-50 ${triggerClasses}`}
+        className={`flex w-full cursor-pointer items-center justify-between border border-white/10 bg-[#16161a] text-left text-[#f4f4f5] transition-colors duration-150 hover:border-white/15 focus-visible:border-[#a3e635]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635]/20 disabled:cursor-not-allowed disabled:opacity-50 ${triggerClasses}`}
       >
         <span className="flex min-w-0 items-center gap-2 truncate">
           {prefix ? (
@@ -148,7 +149,7 @@ export function CustomSelect({
         <ul
           id={listboxId}
           role="listbox"
-          className="absolute left-0 z-50 mt-1.5 max-h-60 w-full min-w-[170px] overflow-y-auto rounded-xl border border-[#2e2e38] bg-[#18181e] p-1 shadow-2xl shadow-black/75"
+          className="absolute left-0 z-50 mt-1.5 max-h-60 w-full min-w-[176px] overflow-y-auto rounded-xl border border-white/12 bg-[#1a1a1f] p-1 shadow-xl shadow-black/50"
         >
           {options.map((opt, idx) => {
             const isSelected = opt.value === value;
@@ -156,6 +157,7 @@ export function CustomSelect({
             return (
               <li
                 key={opt.value}
+                id={`${listboxId}-opt-${idx}`}
                 role="option"
                 aria-selected={isSelected}
                 onMouseEnter={() => setHighlightedIdx(idx)}

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { FolderPlus, KanbanSquare } from 'lucide-react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertCircle, FolderPlus, KanbanSquare, RefreshCw, X } from 'lucide-react';
 import type { Profile, Project, Story, StoryPriority } from '@aloja/shared';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -23,35 +23,88 @@ import {
 } from '@/components/organisms/ProjectHeader';
 import { KanbanBoard } from '@/components/organisms/KanbanBoard';
 import { StoryListView } from '@/components/organisms/StoryListView';
-import { ProjectsView } from '@/components/organisms/ProjectsView';
-import { UsersView } from '@/components/organisms/UsersView';
 import { StoryDrawer } from '@/components/organisms/StoryDrawer';
-import { ProfileModal } from '@/components/organisms/ProfileModal';
-import { ProjectModal } from '@/components/organisms/ProjectModal';
-import { MembersModal } from '@/components/organisms/MembersModal';
-import { ColumnsModal } from '@/components/organisms/ColumnsModal';
+
+const ProjectsView = lazy(() =>
+  import('@/components/organisms/ProjectsView').then((m) => ({
+    default: m.ProjectsView,
+  })),
+);
+const UsersView = lazy(() =>
+  import('@/components/organisms/UsersView').then((m) => ({
+    default: m.UsersView,
+  })),
+);
+const ProfileModal = lazy(() =>
+  import('@/components/organisms/ProfileModal').then((m) => ({
+    default: m.ProfileModal,
+  })),
+);
+const ProjectModal = lazy(() =>
+  import('@/components/organisms/ProjectModal').then((m) => ({
+    default: m.ProjectModal,
+  })),
+);
+const MembersModal = lazy(() =>
+  import('@/components/organisms/MembersModal').then((m) => ({
+    default: m.MembersModal,
+  })),
+);
+const ColumnsModal = lazy(() =>
+  import('@/components/organisms/ColumnsModal').then((m) => ({
+    default: m.ColumnsModal,
+  })),
+);
 
 const LAST_PROJECT_KEY = 'aloja-kanban:last-project-id';
 const SIDEBAR_COLLAPSED_KEY = 'aloja-kanban:sidebar-collapsed';
+
+function readUrlState(): {
+  section: ActiveSection;
+  projectParam: string | null;
+  view: BoardViewMode;
+  storyParam: string | null;
+} {
+  const params = new URLSearchParams(window.location.search);
+  const rawSection = params.get('section');
+  const section: ActiveSection =
+    rawSection === 'projects' || rawSection === 'users' ? rawSection : 'board';
+  const rawView = params.get('view');
+  const view: BoardViewMode =
+    rawView === 'list' || rawView === 'archived' ? rawView : 'board';
+  return {
+    section,
+    projectParam: params.get('project'),
+    view,
+    storyParam: params.get('story'),
+  };
+}
 
 export function WorkspacePage() {
   const { profile, signOut } = useAuth();
   const isAdmin = profile?.role === 'admin';
 
-  const [activeSection, setActiveSection] = useState<ActiveSection>('board');
+  const initialUrl = useMemo(() => readUrlState(), []);
+  const [activeSection, setActiveSection] = useState<ActiveSection>(
+    initialUrl.section,
+  );
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(
     () => localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true',
   );
-  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(() =>
-    localStorage.getItem(LAST_PROJECT_KEY),
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
+    () => initialUrl.projectParam ?? localStorage.getItem(LAST_PROJECT_KEY),
   );
-  const [viewMode, setViewMode] = useState<BoardViewMode>('board');
+  const [viewMode, setViewMode] = useState<BoardViewMode>(initialUrl.view);
+  const [pendingStoryCode, setPendingStoryCode] = useState<string | null>(
+    initialUrl.storyParam,
+  );
   const [searchQuery, setSearchQuery] = useState('');
   const [onlyMine, setOnlyMine] = useState(false);
   const [filterPriority, setFilterPriority] = useState<StoryPriority | 'all'>('all');
   const [filterAssignee, setFilterAssignee] = useState<string | 'all'>('all');
   const [filterTag, setFilterTag] = useState<string | 'all'>('all');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   // Modals & Drawer state
   const [storyDrawerOpen, setStoryDrawerOpen] = useState(false);
@@ -63,12 +116,22 @@ export function WorkspacePage() {
   const [membersModalOpen, setMembersModalOpen] = useState(false);
   const [columnsModalOpen, setColumnsModalOpen] = useState(false);
 
+  const isPoppingHistoryRef = useRef(false);
+
   const projectsQuery = useProjects(Boolean(profile));
   const projects = projectsQuery.data ?? [];
 
   const activeProject = useMemo(() => {
     if (projects.length === 0) return null;
-    return projects.find((p) => p.id === selectedProjectId) ?? projects[0];
+    if (selectedProjectId) {
+      const byIdOrKey = projects.find(
+        (p) =>
+          p.id === selectedProjectId ||
+          p.key.toLowerCase() === selectedProjectId.toLowerCase(),
+      );
+      if (byIdOrKey) return byIdOrKey;
+    }
+    return projects[0];
   }, [projects, selectedProjectId]);
 
   const activeProjectId = activeProject?.id ?? null;
@@ -77,9 +140,11 @@ export function WorkspacePage() {
     if (activeProjectId) {
       localStorage.setItem(LAST_PROJECT_KEY, activeProjectId);
     }
-    setStoryDrawerOpen(false);
-    setEditingStoryId(null);
-  }, [activeProjectId]);
+    if (!pendingStoryCode) {
+      setStoryDrawerOpen(false);
+      setEditingStoryId(null);
+    }
+  }, [activeProjectId, pendingStoryCode]);
 
   const toggleSidebarCollapsed = () => {
     setSidebarCollapsed((prev) => {
@@ -134,6 +199,81 @@ export function WorkspacePage() {
     if (!editingStoryId) return null;
     return allStories.find((s) => s.id === editingStoryId) ?? null;
   }, [allStories, editingStoryId]);
+
+  // Open deep-linked story once stories finish loading
+  useEffect(() => {
+    if (!pendingStoryCode || allStories.length === 0) return;
+    const match = allStories.find(
+      (s) =>
+        s.id === pendingStoryCode ||
+        s.code.toLowerCase() === pendingStoryCode.toLowerCase(),
+    );
+    if (match) {
+      setEditingStoryId(match.id);
+      setDefaultColumnId(match.column_id);
+      setStoryDrawerOpen(true);
+    }
+    setPendingStoryCode(null);
+  }, [pendingStoryCode, allStories]);
+
+  // Sync navigation state to URL query params so Back/Forward and sharing links work
+  useEffect(() => {
+    if (isPoppingHistoryRef.current) {
+      isPoppingHistoryRef.current = false;
+      return;
+    }
+    const params = new URLSearchParams();
+    if (activeSection !== 'board') {
+      params.set('section', activeSection);
+    } else if (activeProject) {
+      params.set('project', activeProject.key);
+      if (viewMode !== 'board') params.set('view', viewMode);
+      if (storyDrawerOpen && liveEditingStory) {
+        params.set('story', liveEditingStory.code);
+      }
+    }
+    const nextSearch = params.toString();
+    const nextUrl = nextSearch ? `?${nextSearch}` : window.location.pathname;
+    const currentUrl = window.location.search || window.location.pathname;
+    if (nextUrl !== currentUrl) {
+      window.history.pushState(null, '', nextUrl);
+    }
+  }, [activeSection, activeProject, viewMode, storyDrawerOpen, liveEditingStory]);
+
+  // Handle browser Back / Forward buttons
+  useEffect(() => {
+    const handlePopState = () => {
+      isPoppingHistoryRef.current = true;
+      const next = readUrlState();
+      setActiveSection(next.section);
+      setViewMode(next.view);
+      if (next.projectParam) {
+        setSelectedProjectId(next.projectParam);
+      }
+      if (next.storyParam) {
+        const match = allStories.find(
+          (s) =>
+            s.id === next.storyParam ||
+            s.code.toLowerCase() === next.storyParam!.toLowerCase(),
+        );
+        if (match) {
+          setEditingStoryId(match.id);
+          setStoryDrawerOpen(true);
+        } else {
+          setPendingStoryCode(next.storyParam);
+        }
+      } else {
+        setStoryDrawerOpen(false);
+        setEditingStoryId(null);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [allStories]);
+
+  const handleMutationError = useCallback((err: unknown, fallback: string) => {
+    setActionError(err instanceof Error ? err.message : fallback);
+  }, []);
 
   const myStoriesCount = useMemo(
     () =>
@@ -289,38 +429,110 @@ export function WorkspacePage() {
         ) : null
       }
     >
+      {actionError ? (
+        <div
+          role="alert"
+          className="mx-4 mt-3 flex items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-200 lg:mx-6"
+        >
+          <span className="flex min-w-0 items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
+            <span className="truncate">{actionError}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            aria-label="Cerrar mensaje de error"
+            className="shrink-0 cursor-pointer rounded p-0.5 text-red-300/80 transition-colors hover:text-red-100"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ) : null}
+
       {projectsQuery.isLoading ? (
         <div className="flex flex-1 items-center justify-center">
           <Spinner className="h-7 w-7" />
         </div>
+      ) : projectsQuery.isError ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-red-500/25 bg-red-500/10 text-red-400">
+            <AlertCircle className="h-6 w-6" />
+          </div>
+          <div className="max-w-sm space-y-1">
+            <h2 className="text-base font-semibold text-[#f4f4f5]">
+              No se pudieron cargar los proyectos
+            </h2>
+            <p className="text-xs text-[#a1a1aa]">
+              {projectsQuery.error instanceof Error
+                ? projectsQuery.error.message
+                : 'Verifica tu conexión o vuelve a intentarlo.'}
+            </p>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void projectsQuery.refetch()}
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Reintentar
+          </Button>
+        </div>
       ) : activeSection === 'users' && isAdmin ? (
-        <UsersView
-          currentUserId={profile.id}
-          profiles={allProfiles}
-          onChangeRole={(userId, role) =>
-            mutations.updateUserRole.mutate({ userId, role })
+        <Suspense
+          fallback={
+            <div className="flex flex-1 items-center justify-center">
+              <Spinner className="h-6 w-6" />
+            </div>
           }
-          onChangeSpecialty={(userId, specialty) =>
-            mutations.updateUserSpecialty.mutate({ userId, specialty })
-          }
-        />
-      ) : activeSection === 'projects' ? (
-        <ProjectsView
-          projects={projects}
-          isAdmin={Boolean(isAdmin)}
-          onSelectProject={(id) => {
-            setSelectedProjectId(id);
-            setActiveSection('board');
-          }}
-          onNewProject={openNewProjectModal}
-          onEditProject={openEditProjectModal}
-          onDeleteProject={async (id) => {
-            await mutations.deleteProject.mutateAsync(id);
-            if (selectedProjectId === id) {
-              setSelectedProjectId(null);
+        >
+          <UsersView
+            currentUserId={profile.id}
+            profiles={allProfiles}
+            onChangeRole={(userId, role) =>
+              mutations.updateUserRole.mutate(
+                { userId, role },
+                {
+                  onError: (err) =>
+                    handleMutationError(err, 'No se pudo actualizar el permiso'),
+                },
+              )
             }
-          }}
-        />
+            onChangeSpecialty={(userId, specialty) =>
+              mutations.updateUserSpecialty.mutate(
+                { userId, specialty },
+                {
+                  onError: (err) =>
+                    handleMutationError(err, 'No se pudo actualizar el rol técnico'),
+                },
+              )
+            }
+          />
+        </Suspense>
+      ) : activeSection === 'projects' ? (
+        <Suspense
+          fallback={
+            <div className="flex flex-1 items-center justify-center">
+              <Spinner className="h-6 w-6" />
+            </div>
+          }
+        >
+          <ProjectsView
+            projects={projects}
+            isAdmin={Boolean(isAdmin)}
+            onSelectProject={(id) => {
+              setSelectedProjectId(id);
+              setActiveSection('board');
+            }}
+            onNewProject={openNewProjectModal}
+            onEditProject={openEditProjectModal}
+            onDeleteProject={async (id) => {
+              await mutations.deleteProject.mutateAsync(id);
+              if (selectedProjectId === id) {
+                setSelectedProjectId(null);
+              }
+            }}
+          />
+        </Suspense>
       ) : !activeProject ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#26262e] bg-[#16161b] text-[#a3e635]">
@@ -373,6 +585,33 @@ export function WorkspacePage() {
             <div className="flex flex-1 items-center justify-center">
               <Spinner className="h-6 w-6" />
             </div>
+          ) : columnsQuery.isError || storiesQuery.isError ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-red-500/25 bg-red-500/10 text-red-400">
+                <AlertCircle className="h-6 w-6" />
+              </div>
+              <div className="max-w-sm space-y-1">
+                <h2 className="text-base font-semibold text-[#f4f4f5]">
+                  No se pudo cargar el tablero
+                </h2>
+                <p className="text-xs text-[#a1a1aa]">
+                  {(columnsQuery.error instanceof Error && columnsQuery.error.message) ||
+                    (storiesQuery.error instanceof Error && storiesQuery.error.message) ||
+                    'Ocurrió un error al consultar las columnas e historias.'}
+                </p>
+              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  void columnsQuery.refetch();
+                  void storiesQuery.refetch();
+                }}
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Reintentar
+              </Button>
+            </div>
           ) : viewMode === 'board' ? (
             <KanbanBoard
               columns={columns}
@@ -381,7 +620,13 @@ export function WorkspacePage() {
               onAddStory={openNewStoryDrawer}
               onSelectStory={openEditStoryDrawer}
               onMoveStory={(storyId, columnId, position) =>
-                mutations.moveStory.mutate({ storyId, columnId, position })
+                mutations.moveStory.mutate(
+                  { storyId, columnId, position },
+                  {
+                    onError: (err) =>
+                      handleMutationError(err, 'No se pudo mover la Historia de Usuario'),
+                  },
+                )
               }
             />
           ) : (
@@ -391,8 +636,8 @@ export function WorkspacePage() {
               selectedStoryId={storyDrawerOpen ? editingStoryId : null}
               emptyMessage={
                 viewMode === 'archived'
-                  ? 'No hay Historias de Usuario archivadas.'
-                  : 'No hay Historias de Usuario que coincidan con los filtros.'
+                  ? 'No hay Historias de Usuario archivadas'
+                  : 'No hay Historias de Usuario que coincidan con los filtros'
               }
               onSelectStory={openEditStoryDrawer}
             />
@@ -400,87 +645,107 @@ export function WorkspacePage() {
         </>
       )}
 
-      <ProfileModal
-        open={profileModalOpen}
-        onClose={() => setProfileModalOpen(false)}
-      />
+      <Suspense fallback={null}>
+        {profileModalOpen ? (
+          <ProfileModal
+            open={profileModalOpen}
+            onClose={() => setProfileModalOpen(false)}
+          />
+        ) : null}
 
-      {isAdmin ? (
-        <>
-          <ProjectModal
-            open={projectModalOpen}
-            onClose={() => setProjectModalOpen(false)}
-            project={editingProject}
-            onSubmit={async (input) => {
-              if (input.id) {
-                await mutations.updateProject.mutateAsync({
-                  id: input.id,
-                  name: input.name,
-                  key: input.key,
-                  description: input.description,
-                  color: input.color,
-                });
-              } else {
-                const created = await mutations.createProject.mutateAsync({
-                  name: input.name,
-                  key: input.key,
-                  description: input.description,
-                  color: input.color,
-                  created_by: profile.id,
-                  includeCreator: input.includeCreator,
-                });
-                setSelectedProjectId(created.id);
-                setActiveSection('board');
-              }
+        {isAdmin ? (
+          <>
+            {projectModalOpen ? (
+              <ProjectModal
+                open={projectModalOpen}
+                onClose={() => setProjectModalOpen(false)}
+                project={editingProject}
+                onSubmit={async (input) => {
+                  if (input.id) {
+                    await mutations.updateProject.mutateAsync({
+                      id: input.id,
+                      name: input.name,
+                      key: input.key,
+                      description: input.description,
+                      color: input.color,
+                    });
+                  } else {
+                    const created = await mutations.createProject.mutateAsync({
+                      name: input.name,
+                      key: input.key,
+                      description: input.description,
+                      color: input.color,
+                      created_by: profile.id,
+                      includeCreator: input.includeCreator,
+                    });
+                    setSelectedProjectId(created.id);
+                    setActiveSection('board');
+                  }
+                }}
+              />
+            ) : null}
+
+            {membersModalOpen ? (
+              <MembersModal
+                open={membersModalOpen}
+                onClose={() => setMembersModalOpen(false)}
+                project={activeProject}
+                allProfiles={allProfiles}
+                memberIds={memberIds}
+                onAddMember={(userId) => {
+                  if (activeProject) {
+                    mutations.addMember.mutate(
+                      { pId: activeProject.id, userId },
+                      {
+                        onError: (err) =>
+                          handleMutationError(err, 'No se pudo agregar al miembro'),
+                      },
+                    );
+                  }
+                }}
+                onRemoveMember={(userId) => {
+                  if (activeProject) {
+                    mutations.removeMember.mutate(
+                      { pId: activeProject.id, userId },
+                      {
+                        onError: (err) =>
+                          handleMutationError(err, 'No se pudo quitar al miembro'),
+                      },
+                    );
+                  }
+                }}
+              />
+            ) : null}
+          </>
+        ) : null}
+
+        {activeProject && columnsModalOpen ? (
+          <ColumnsModal
+            open={columnsModalOpen}
+            onClose={() => setColumnsModalOpen(false)}
+            columns={columns}
+            storyCountByColumn={storyCountByColumn}
+            onCreateColumn={async (input) => {
+              await mutations.createColumn.mutateAsync({
+                ...input,
+                project_id: activeProject.id,
+              });
+            }}
+            onUpdateColumn={async (input) => {
+              await mutations.updateColumn.mutateAsync({
+                ...input,
+                project_id: activeProject.id,
+              });
+            }}
+            onDeleteColumn={async (id) => {
+              await mutations.deleteColumn.mutateAsync({
+                id,
+                project_id: activeProject.id,
+              });
             }}
           />
-
-          <MembersModal
-            open={membersModalOpen}
-            onClose={() => setMembersModalOpen(false)}
-            project={activeProject}
-            allProfiles={allProfiles}
-            memberIds={memberIds}
-            onAddMember={(userId) => {
-              if (activeProject) {
-                mutations.addMember.mutate({ pId: activeProject.id, userId });
-              }
-            }}
-            onRemoveMember={(userId) => {
-              if (activeProject) {
-                mutations.removeMember.mutate({ pId: activeProject.id, userId });
-              }
-            }}
-          />
-
-          {activeProject ? (
-            <ColumnsModal
-              open={columnsModalOpen}
-              onClose={() => setColumnsModalOpen(false)}
-              columns={columns}
-              storyCountByColumn={storyCountByColumn}
-              onCreateColumn={async (input) => {
-                await mutations.createColumn.mutateAsync({
-                  ...input,
-                  project_id: activeProject.id,
-                });
-              }}
-              onUpdateColumn={async (input) => {
-                await mutations.updateColumn.mutateAsync({
-                  ...input,
-                  project_id: activeProject.id,
-                });
-              }}
-              onDeleteColumn={async (id) => {
-                await mutations.deleteColumn.mutateAsync({
-                  id,
-                  project_id: activeProject.id,
-                });
-              }}
-            />
-          ) : null}
-        </>
-      ) : null}
+        ) : null}
+      </Suspense>
     </DashboardLayout>
   );
 }

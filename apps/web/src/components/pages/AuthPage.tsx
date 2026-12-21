@@ -58,17 +58,17 @@ export function AuthPage() {
   };
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-[#0d0d0f] px-4 py-10">
-      <div className="w-full max-w-sm rounded-2xl border border-[#26262e] bg-[#141418] p-7 shadow-2xl shadow-black/60">
+    <main className="flex min-h-dvh items-center justify-center bg-[#0f0f11] px-4 py-10">
+      <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#16161a] p-7">
         {/* Brand */}
         <div className="mb-6 flex items-center gap-3">
           <AlojaLogo className="h-10 w-10" />
           <div>
-            <h1 className="text-lg font-bold tracking-tight text-[#f4f4f5]">
+            <h1 className="text-lg font-semibold tracking-[-0.01em] text-[#f4f4f5]">
               Aloja Kanban
             </h1>
             <p className="text-xs text-[#a1a1aa]">
-              Historias de Usuario · Humanos &amp; Agentes IA
+              Historias de Usuario · Humanos y Agentes IA
             </p>
           </div>
         </div>

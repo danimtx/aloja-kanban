@@ -176,10 +176,10 @@ export function DatePicker({
           aria-expanded={open}
           aria-haspopup="dialog"
           onClick={() => setOpen((v) => !v)}
-          className={`flex h-8 flex-1 cursor-pointer items-center justify-between gap-2 rounded-lg border bg-[#141418] px-2.5 text-left text-xs transition-colors focus-visible:border-[#a3e635] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635]/20 ${
+          className={`flex h-8 flex-1 cursor-pointer items-center justify-between gap-2 rounded-lg border bg-[#16161a] px-2.5 text-left text-xs transition-colors duration-150 focus-visible:border-[#a3e635]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635]/20 ${
             overdue
-              ? 'border-red-500/40 text-red-300 hover:border-red-400/60'
-              : 'border-[#2a2a33] text-[#f4f4f5] hover:border-[#3b3b47]'
+              ? 'border-red-500/35 text-red-300 hover:border-red-400/50'
+              : 'border-white/10 text-[#f4f4f5] hover:border-white/15'
           }`}
         >
           <span className="flex min-w-0 items-center gap-2 truncate">
@@ -188,8 +188,8 @@ export function DatePicker({
                 overdue
                   ? 'text-red-400'
                   : formattedLabel
-                    ? 'text-[#a3e635]'
-                    : 'text-[#71717a]'
+                    ? 'text-[#a1a1aa]'
+                    : 'text-[#787882]'
               }`}
             />
             <span className={formattedLabel ? 'truncate' : 'truncate text-[#71717a]'}>
@@ -209,7 +209,7 @@ export function DatePicker({
             onClick={() => onChange('')}
             title="Quitar fecha límite"
             aria-label="Quitar fecha límite"
-            className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#2a2a33] bg-[#18181e] text-[#71717a] transition-colors hover:border-[#3b3b47] hover:text-[#f4f4f5]"
+            className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/10 bg-[#1a1a1f] text-[#787882] transition-colors duration-150 hover:border-white/15 hover:text-[#f4f4f5]"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -220,7 +220,7 @@ export function DatePicker({
         <div
           role="dialog"
           aria-label="Selector de fecha"
-          className="absolute left-0 z-50 mt-1.5 w-[276px] rounded-xl border border-[#2e2e38] bg-[#18181e] p-3 shadow-2xl shadow-black/80"
+          className="absolute left-0 z-50 mt-1.5 w-[280px] rounded-xl border border-white/12 bg-[#1a1a1f] p-3 shadow-xl shadow-black/50"
         >
           {/* Month / Year Header */}
           <div className="mb-2.5 flex items-center justify-between">
@@ -248,7 +248,7 @@ export function DatePicker({
           </div>
 
           {/* Weekdays */}
-          <div className="mb-1 grid grid-cols-7 text-center text-[10.5px] font-medium text-[#71717a]">
+          <div className="mb-1 grid grid-cols-7 text-center text-[11px] font-medium text-[#787882]">
             {WEEKDAYS_ES.map((wd) => (
               <span key={wd} className="py-1">
                 {wd}
@@ -266,14 +266,14 @@ export function DatePicker({
                   key={cell.iso}
                   type="button"
                   onClick={() => handleSelect(cell.iso)}
-                  className={`flex h-8 w-full cursor-pointer items-center justify-center rounded-lg text-xs tabular-nums transition-colors ${
+                  className={`flex h-8 w-full cursor-pointer items-center justify-center rounded-lg text-xs tabular-nums transition-colors duration-150 ${
                     isSelected
-                      ? 'bg-[#a3e635] font-semibold text-[#0d0d0f] shadow-sm'
+                      ? 'bg-[#a3e635] font-semibold text-[#0f0f11]'
                       : isToday
-                        ? 'border border-[#a3e635]/50 bg-[#a3e635]/10 font-medium text-[#a3e635] hover:bg-[#a3e635]/20'
+                        ? 'border border-[#a3e635]/40 bg-[#a3e635]/10 font-medium text-[#a3e635] hover:bg-[#a3e635]/15'
                         : cell.inMonth
-                          ? 'text-[#e4e4e7] hover:bg-[#252530]'
-                          : 'text-[#52525b] hover:bg-[#22222b] hover:text-[#8e8e98]'
+                          ? 'text-[#e4e4e7] hover:bg-[#24242b]'
+                          : 'text-[#52525b] hover:bg-[#202026] hover:text-[#8e8e98]'
                   }`}
                 >
                   {cell.day}
@@ -300,7 +300,7 @@ export function DatePicker({
                 Quitar fecha
               </button>
             ) : (
-              <span className="text-[10.5px] text-[#52525b]">Esc para cerrar</span>
+              <span className="text-[11px] text-[#52525b]">Esc para cerrar</span>
             )}
           </div>
         </div>

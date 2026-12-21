@@ -165,6 +165,7 @@ export function StoryDrawer({
   const [isWideMode, setIsWideMode] = useState(false);
   const [descExpanded, setDescExpanded] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmDeleteAttId, setConfirmDeleteAttId] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
   const [previewImage, setPreviewImage] = useState<{ url: string; name: string } | null>(null);
 
@@ -296,6 +297,7 @@ export function StoryDrawer({
       setDescExpanded(false);
       setPreviewImage(null);
       setConfirmDelete(false);
+      setConfirmDeleteAttId(null);
     }
   }, [open, flushPendingText]);
 
@@ -742,10 +744,10 @@ export function StoryDrawer({
         role="complementary"
         aria-label={story ? `Detalle de ${story.code}` : 'Nueva Historia de Usuario'}
         style={{ ['--drawer-w' as string]: computedWidth }}
-        className={`fixed inset-y-0 right-0 z-40 flex w-full flex-col bg-[#141418] transition-[width] duration-200 ease-out lg:absolute lg:w-[var(--drawer-w)] ${
+        className={`fixed inset-y-0 right-0 z-40 flex w-full flex-col bg-[#141417] lg:absolute lg:w-[var(--drawer-w)] ${
           isWideMode
             ? 'border-l-0 shadow-none'
-            : 'border-l border-[#272730] shadow-[-20px_0_50px_rgba(0,0,0,0.65)]'
+            : 'border-l border-white/[0.08] shadow-[-16px_0_40px_rgba(0,0,0,0.45)]'
         }`}
       >
         {/* Left-edge Resize Handle (Desktop, hidden in full-pane mode) */}
@@ -761,15 +763,15 @@ export function StoryDrawer({
         ) : null}
 
         {/* Sticky Asana Top Toolbar */}
-        <header className="flex shrink-0 items-center justify-between gap-2 border-b border-[#24242d] bg-[#16161b] px-4 py-2.5 sm:px-5">
+        <header className="flex shrink-0 items-center justify-between gap-2 border-b border-white/[0.07] bg-[#16161a] px-4 py-2.5 sm:px-5">
           <div className="flex min-w-0 items-center gap-2">
             {isEditing && doneColumn ? (
               <button
                 type="button"
                 onClick={handleToggleComplete}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-all ${isInDoneColumn
-                    ? 'border-[#a3e635]/40 bg-[#a3e635]/15 text-[#a3e635] hover:bg-[#a3e635]/20'
-                    : 'border-[#2c2c36] bg-[#1c1c23] text-[#d4d4d8] hover:border-[#a3e635]/50 hover:text-[#f4f4f5]'
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors duration-150 ${isInDoneColumn
+                    ? 'border-[#a3e635]/40 bg-[#a3e635]/12 text-[#a3e635] hover:bg-[#a3e635]/18'
+                    : 'border-white/10 bg-[#1a1a1f] text-[#d4d4d8] hover:border-white/20 hover:text-[#f4f4f5]'
                   }`}
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
@@ -782,17 +784,17 @@ export function StoryDrawer({
                 type="button"
                 onClick={handleCopyCode}
                 title="Copiar código de la HU"
-                className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#272730] bg-[#1b1b22] px-2 py-1 font-mono text-[11px] font-medium text-[#a3e635] transition-colors hover:border-[#3a3a47]"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-white/10 bg-[#1a1a1f] px-2 py-1 font-mono text-xs font-medium text-[#a3e635] transition-colors duration-150 hover:border-white/20"
               >
                 {story.code}
                 {copiedCode ? (
                   <Check className="h-3 w-3 text-[#a3e635]" />
                 ) : (
-                  <Copy className="h-3 w-3 text-[#71717a]" />
+                  <Copy className="h-3 w-3 text-[#787882]" />
                 )}
               </button>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-[#a3e635]/12 px-2.5 py-1 text-xs font-semibold text-[#a3e635]">
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-[#a3e635]/12 px-2.5 py-1 text-xs font-medium text-[#a3e635]">
                 Nueva HU
               </span>
             )}
@@ -974,14 +976,14 @@ export function StoryDrawer({
           </div>
 
           {/* Asana-style Key-Value Properties Table */}
-          <div className="mb-6 space-y-2.5 border-b border-[#22222a] pb-6">
+          <div className="mb-6 space-y-2.5 border-b border-white/[0.07] pb-6">
             {/* Assignee */}
-            <div className="grid grid-cols-[124px_1fr] items-center gap-3">
+            <div className="grid grid-cols-[128px_1fr] items-center gap-3">
               <label
                 htmlFor="drawer-assignee"
-                className="flex items-center gap-2 text-xs font-medium text-[#8e8e98]"
+                className="flex items-center gap-2 text-xs font-medium text-[#a1a1aa]"
               >
-                <User className="h-3.5 w-3.5 text-[#71717a]" />
+                <User className="h-3.5 w-3.5 text-[#787882]" />
                 Responsable
               </label>
               <CustomSelect
@@ -994,12 +996,12 @@ export function StoryDrawer({
             </div>
 
             {/* Due Date */}
-            <div className="grid grid-cols-[124px_1fr] items-center gap-3">
+            <div className="grid grid-cols-[128px_1fr] items-center gap-3">
               <label
                 htmlFor="drawer-due"
-                className="flex items-center gap-2 text-xs font-medium text-[#8e8e98]"
+                className="flex items-center gap-2 text-xs font-medium text-[#a1a1aa]"
               >
-                <Calendar className="h-3.5 w-3.5 text-[#71717a]" />
+                <Calendar className="h-3.5 w-3.5 text-[#787882]" />
                 Fecha límite
               </label>
               <DatePicker
@@ -1010,12 +1012,12 @@ export function StoryDrawer({
             </div>
 
             {/* Column */}
-            <div className="grid grid-cols-[124px_1fr] items-center gap-3">
+            <div className="grid grid-cols-[128px_1fr] items-center gap-3">
               <label
                 htmlFor="drawer-col"
-                className="flex items-center gap-2 text-xs font-medium text-[#8e8e98]"
+                className="flex items-center gap-2 text-xs font-medium text-[#a1a1aa]"
               >
-                <Columns3 className="h-3.5 w-3.5 text-[#71717a]" />
+                <Columns3 className="h-3.5 w-3.5 text-[#787882]" />
                 Columna
               </label>
               <CustomSelect
@@ -1028,12 +1030,12 @@ export function StoryDrawer({
             </div>
 
             {/* Priority */}
-            <div className="grid grid-cols-[124px_1fr] items-center gap-3">
+            <div className="grid grid-cols-[128px_1fr] items-center gap-3">
               <label
                 htmlFor="drawer-priority"
-                className="flex items-center gap-2 text-xs font-medium text-[#8e8e98]"
+                className="flex items-center gap-2 text-xs font-medium text-[#a1a1aa]"
               >
-                <Flag className="h-3.5 w-3.5 text-[#71717a]" />
+                <Flag className="h-3.5 w-3.5 text-[#787882]" />
                 Prioridad
               </label>
               <CustomSelect
@@ -1046,9 +1048,9 @@ export function StoryDrawer({
             </div>
 
             {/* Tags */}
-            <div className="grid grid-cols-[124px_1fr] items-start gap-3 pt-0.5">
-              <span className="flex items-center gap-2 pt-1 text-xs font-medium text-[#8e8e98]">
-                <TagIcon className="h-3.5 w-3.5 text-[#71717a]" />
+            <div className="grid grid-cols-[128px_1fr] items-start gap-3 pt-0.5">
+              <span className="flex items-center gap-2 pt-1 text-xs font-medium text-[#a1a1aa]">
+                <TagIcon className="h-3.5 w-3.5 text-[#787882]" />
                 Etiquetas
               </span>
               <div className="space-y-2">
@@ -1059,13 +1061,16 @@ export function StoryDrawer({
                       <button
                         key={tag.id}
                         type="button"
+                        aria-pressed={selected}
                         onClick={() => toggleTag(tag.id)}
-                        className={`cursor-pointer rounded-md transition-all ${selected
-                            ? 'ring-2 ring-[#a3e635] ring-offset-1 ring-offset-[#141418]'
-                            : 'opacity-45 hover:opacity-90'
-                          }`}
+                        className={`cursor-pointer rounded-md transition-opacity duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a3e635] ${
+                          selected
+                            ? 'opacity-100'
+                            : 'opacity-40 hover:opacity-80'
+                        }`}
                       >
                         <Badge bg={tag.color} text={tag.text_color}>
+                          {selected ? <Check className="h-3 w-3 shrink-0" /> : null}
                           {tag.name}
                         </Badge>
                       </button>
@@ -1074,7 +1079,7 @@ export function StoryDrawer({
                   <button
                     type="button"
                     onClick={() => setShowNewTag((v) => !v)}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-dashed border-[#343440] px-2 py-0.5 text-[11px] font-medium text-[#a1a1aa] transition-colors hover:border-[#a3e635]/60 hover:text-[#a3e635]"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-dashed border-white/15 px-2 py-0.5 text-[11px] font-medium text-[#a1a1aa] transition-colors duration-150 hover:border-white/30 hover:text-[#f4f4f5]"
                   >
                     <Plus className="h-3 w-3" />
                     Nueva
@@ -1084,6 +1089,7 @@ export function StoryDrawer({
                 {showNewTag ? (
                   <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#282832] bg-[#1a1a21] p-2">
                     <Input
+                      aria-label="Nombre de nueva etiqueta"
                       placeholder="Nombre (ej. QA, API)"
                       value={newTagName}
                       onChange={(e) => setNewTagName(e.target.value)}
@@ -1117,12 +1123,12 @@ export function StoryDrawer({
             </div>
 
             {/* Design URL */}
-            <div className="grid grid-cols-[124px_1fr] items-center gap-3">
+            <div className="grid grid-cols-[128px_1fr] items-center gap-3">
               <label
                 htmlFor="drawer-design"
-                className="flex items-center gap-2 text-xs font-medium text-[#8e8e98]"
+                className="flex items-center gap-2 text-xs font-medium text-[#a1a1aa]"
               >
-                <Link2 className="h-3.5 w-3.5 text-[#71717a]" />
+                <Link2 className="h-3.5 w-3.5 text-[#787882]" />
                 Diseño
               </label>
               <div className="flex items-center gap-1.5">
@@ -1159,32 +1165,32 @@ export function StoryDrawer({
             <div className="mb-2 flex items-center justify-between gap-2">
               <label
                 htmlFor="drawer-desc"
-                className="text-xs font-semibold tracking-wide text-[#d4d4d8]"
+                className="text-xs font-medium text-[#d4d4d8]"
               >
                 Descripción
               </label>
               <button
                 type="button"
                 onClick={() => setDescExpanded(true)}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#282832] bg-[#1a1a21] px-2.5 py-1 text-[11px] font-medium text-[#a1a1aa] transition-colors hover:border-[#a3e635]/50 hover:text-[#a3e635]"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-[#1a1a1f] px-2.5 py-1 text-xs font-medium text-[#a1a1aa] transition-colors duration-150 hover:border-white/20 hover:text-[#f4f4f5]"
               >
                 <Maximize2 className="h-3 w-3" />
                 Agrandar
               </button>
             </div>
 
-            <div className="rounded-xl border border-[#262630] bg-[#111115] transition-colors focus-within:border-[#a3e635]/60 focus-within:ring-2 focus-within:ring-[#a3e635]/15 hover:border-[#343442]">
+            <div className="rounded-xl border border-white/10 bg-[#121215] transition-colors duration-150 hover:border-white/15 focus-within:border-[#a3e635]/55 focus-within:ring-2 focus-within:ring-[#a3e635]/15">
               <AutoResizeTextarea
                 id="drawer-desc"
                 minHeight={116}
-                placeholder="Describe el contexto, objetivo o formato: Como [rol], quiero [acción], para [beneficio]..."
+                placeholder="Contexto, objetivo o formato: Como [rol], quiero [acción], para [beneficio]"
                 value={description}
                 onFocus={() => {
                   activeFieldRef.current = 'description';
                 }}
                 onChange={(e) => handleDescriptionChange(e.target.value)}
                 onBlur={handleDescriptionBlur}
-                className="w-full resize-y rounded-xl bg-transparent px-3.5 py-3 text-[13.5px] leading-relaxed text-[#e4e4e7] placeholder:text-[#52525b] focus:outline-none"
+                className="w-full resize-y rounded-xl bg-transparent px-4 py-3 text-sm leading-relaxed text-[#e4e4e7] placeholder:text-[#52525b] focus:outline-none"
               />
             </div>
           </section>
@@ -1192,14 +1198,14 @@ export function StoryDrawer({
           {/* Acceptance Criteria (Asana Subtasks style) */}
           <section className="mb-6">
             <div className="mb-2.5 flex items-center justify-between">
-              <span className="text-xs font-semibold tracking-wide text-[#d4d4d8]">
+              <span className="text-xs font-medium text-[#d4d4d8]">
                 Criterios de aceptación
               </span>
               {criteria.length > 0 ? (
                 <span
-                  className={`text-[11px] font-medium tabular-nums ${doneCriteria === criteria.length
+                  className={`font-mono text-xs tabular-nums ${doneCriteria === criteria.length
                       ? 'text-[#a3e635]'
-                      : 'text-[#8e8e98]'
+                      : 'text-[#787882]'
                     }`}
                 >
                   {doneCriteria}/{criteria.length} completados
@@ -1208,12 +1214,12 @@ export function StoryDrawer({
             </div>
 
             {criteria.length > 0 ? (
-              <div className="mb-3 h-1 w-full overflow-hidden rounded-full bg-[#24242d]">
+              <div className="mb-3 h-1 w-full overflow-hidden rounded-full bg-white/[0.08]">
                 <div
                   style={{
-                    width: `${Math.round((doneCriteria / criteria.length) * 100)}%`,
+                    transform: `scaleX(${doneCriteria / criteria.length})`,
                   }}
-                  className={`h-full rounded-full transition-all duration-300 ${doneCriteria === criteria.length ? 'bg-[#a3e635]' : 'bg-[#6366f1]'
+                  className={`h-full w-full origin-left rounded-full transition-[transform,background-color] duration-200 ${doneCriteria === criteria.length ? 'bg-[#a3e635]' : 'bg-[#a1a1aa]'
                     }`}
                 />
               </div>
@@ -1251,7 +1257,7 @@ export function StoryDrawer({
                     type="button"
                     onClick={() => handleRemoveCriterion(item.id)}
                     aria-label="Quitar criterio"
-                    className="shrink-0 cursor-pointer text-[#52525b] opacity-0 transition-all hover:text-red-400 group-hover:opacity-100 focus:opacity-100"
+                    className="shrink-0 cursor-pointer text-[#52525b] opacity-0 transition-[opacity,color] duration-150 hover:text-red-400 group-hover:opacity-100 focus:opacity-100"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -1262,7 +1268,8 @@ export function StoryDrawer({
             <div className="mt-2 flex items-center gap-2">
               <input
                 type="text"
-                placeholder="+ Agregar criterio verificable y presionar Enter..."
+                aria-label="Agregar criterio de aceptación"
+                placeholder="Agregar criterio verificable y presionar Enter"
                 value={newCriterion}
                 onChange={(e) => setNewCriterion(e.target.value)}
                 onKeyDown={(e) => {
@@ -1325,7 +1332,8 @@ export function StoryDrawer({
                         <img
                           src={signedUrls[att.id]}
                           alt={att.file_name}
-                          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-opacity duration-150 group-hover:opacity-90"
                         />
                       </button>
                     ) : (
@@ -1337,21 +1345,51 @@ export function StoryDrawer({
                       <span className="truncate text-[11px] text-[#a1a1aa]">
                         {att.file_name}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => void onDeleteAttachment(att)}
-                        aria-label={`Eliminar ${att.file_name}`}
-                        className="cursor-pointer text-[#71717a] transition-colors hover:text-red-400"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      {confirmDeleteAttId === att.id ? (
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await onDeleteAttachment(att);
+                                setConfirmDeleteAttId(null);
+                              } catch (err) {
+                                setError(
+                                  err instanceof Error
+                                    ? err.message
+                                    : 'No se pudo eliminar la imagen',
+                                );
+                              }
+                            }}
+                            className="cursor-pointer rounded bg-red-500/80 px-1.5 py-0.5 text-[10px] font-medium text-white hover:bg-red-500"
+                          >
+                            Sí
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteAttId(null)}
+                            className="cursor-pointer rounded px-1 py-0.5 text-[10px] text-[#a1a1aa] hover:text-[#f4f4f5]"
+                          >
+                            No
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteAttId(att.id)}
+                          aria-label={`Eliminar ${att.file_name}`}
+                          className="cursor-pointer text-[#71717a] transition-colors hover:text-red-400"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
               </div>
             ) : !pendingFiles.length ? (
-              <p className="rounded-xl border border-dashed border-[#262630] px-3.5 py-4 text-center text-xs text-[#63636e]">
-                Sin imágenes adjuntas.
+              <p className="rounded-xl border border-dashed border-white/10 px-4 py-4 text-center text-xs text-[#787882]">
+                Sin imágenes adjuntas
               </p>
             ) : null}
 
@@ -1380,7 +1418,7 @@ export function StoryDrawer({
 
           {/* Audit Footer: Created by & Last modified by */}
           {story && (story.creator || createdAtLabel || story.updater || updatedAtLabel) ? (
-            <section className="mt-2 space-y-2 border-t border-[#22222a] pt-4 text-[11.5px] text-[#71717a]">
+            <section className="mt-2 space-y-2 border-t border-white/[0.07] pt-4 text-xs text-[#787882]">
               {story.creator || createdAtLabel ? (
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
@@ -1513,18 +1551,21 @@ export function StoryDrawer({
             </header>
 
             <div className="flex-1 overflow-y-auto p-5 sm:p-6">
-              <AutoResizeTextarea
-                autoFocus
-                minHeight={420}
-                placeholder="Escribe todos los detalles, casos borde, notas técnicas o formato: Como [rol], quiero [acción], para [beneficio]..."
-                value={description}
-                onFocus={() => {
-                  activeFieldRef.current = 'description';
-                }}
-                onChange={(e) => handleDescriptionChange(e.target.value)}
-                onBlur={handleDescriptionBlur}
-                className="w-full resize-none bg-transparent text-[15px] leading-[1.75] text-[#f4f4f5] placeholder:text-[#52525b] focus:outline-none"
-              />
+              <div className="rounded-xl border border-transparent p-2 -m-2 transition-colors focus-within:border-[#a3e635]/45">
+                <AutoResizeTextarea
+                  autoFocus
+                  aria-label="Descripción ampliada de la Historia de Usuario"
+                  minHeight={420}
+                  placeholder="Detalles, casos borde, notas técnicas o formato: Como [rol], quiero [acción], para [beneficio]"
+                  value={description}
+                  onFocus={() => {
+                    activeFieldRef.current = 'description';
+                  }}
+                  onChange={(e) => handleDescriptionChange(e.target.value)}
+                  onBlur={handleDescriptionBlur}
+                  className="w-full resize-none bg-transparent text-[15px] leading-[1.75] text-[#f4f4f5] placeholder:text-[#52525b] focus:outline-none"
+                />
+              </div>
             </div>
 
             <footer className="flex shrink-0 items-center justify-between border-t border-[#24242d] bg-[#16161b] px-5 py-2.5 text-[11px] text-[#71717a]">

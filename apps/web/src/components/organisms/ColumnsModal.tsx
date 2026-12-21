@@ -67,10 +67,15 @@ export function ColumnsModal({
     if (swapIdx < 0 || swapIdx >= columns.length) return;
     const a = columns[index];
     const b = columns[swapIdx];
-    await Promise.all([
-      onUpdateColumn({ id: a.id, position: b.position }),
-      onUpdateColumn({ id: b.id, position: a.position }),
-    ]);
+    setError(null);
+    try {
+      await Promise.all([
+        onUpdateColumn({ id: a.id, position: b.position }),
+        onUpdateColumn({ id: b.id, position: a.position }),
+      ]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo mover la columna.');
+    }
   };
 
   const handleDelete = async (col: BoardColumn) => {
@@ -120,6 +125,7 @@ export function ColumnsModal({
 
                   {isEditing ? (
                     <Input
+                      aria-label={`Renombrar columna ${col.name}`}
                       value={editingName}
                       onChange={(e) => setEditingName(e.target.value)}
                       onBlur={async () => {
@@ -197,7 +203,8 @@ export function ColumnsModal({
           <p className="text-xs font-semibold text-[#e4e4e7]">Agregar columna</p>
           <div className="flex flex-wrap items-center gap-2">
             <Input
-              placeholder="Ej. QA, Bloqueado, Backlog..."
+              aria-label="Nombre de nueva columna"
+              placeholder="Ej. QA, Bloqueado, Backlog"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               className="flex-1"

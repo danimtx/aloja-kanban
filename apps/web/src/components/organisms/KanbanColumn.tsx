@@ -37,11 +37,11 @@ export function KanbanColumn({
             className="h-2 w-2 shrink-0 rounded-full"
             aria-hidden="true"
           />
-          <h2 className="truncate text-sm font-semibold text-[#f4f4f5]">
+          <h2 className="truncate text-sm font-medium text-[#f4f4f5]">
             {column.name}
           </h2>
-          <span className="text-xs font-medium text-[#71717a]">
-            · {stories.length}
+          <span className="font-mono text-xs tabular-nums text-[#787882]">
+            {stories.length}
           </span>
         </div>
 
@@ -80,7 +80,7 @@ export function KanbanColumn({
         <button
           type="button"
           onClick={() => onAddStory(column.id)}
-          className="mt-1 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#272730] py-2.5 text-xs font-medium text-[#71717a] transition-colors hover:border-[#3c3c48] hover:bg-[#17171c] hover:text-[#d4d4d8]"
+          className="mt-1 flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-white/10 text-xs font-medium text-[#787882] transition-colors duration-150 hover:border-white/20 hover:bg-[#16161a] hover:text-[#d4d4d8]"
         >
           <Plus className="h-3.5 w-3.5" />
           Agregar HU

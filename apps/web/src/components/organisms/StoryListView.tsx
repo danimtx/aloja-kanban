@@ -16,7 +16,7 @@ export function StoryListView({
   stories,
   columns,
   selectedStoryId = null,
-  emptyMessage = 'No hay historias de usuario que coincidan.',
+  emptyMessage = 'No hay historias de usuario que coincidan',
   onSelectStory,
 }: StoryListViewProps) {
   const columnMap = new Map(columns.map((c) => [c.id, c]));
@@ -31,10 +31,10 @@ export function StoryListView({
 
   return (
     <div className="flex-1 overflow-auto px-4 py-5 lg:px-6">
-      <div className="overflow-hidden rounded-xl border border-[#24242c] bg-[#141418]">
+      <div className="overflow-hidden rounded-xl border border-white/[0.08] bg-[#16161a]">
         <table className="w-full border-collapse text-left text-xs">
           <thead>
-            <tr className="border-b border-[#24242c] bg-[#18181d] text-[11px] font-semibold text-[#8e8e98]">
+            <tr className="border-b border-white/[0.08] bg-[#1a1a1f] text-xs font-medium text-[#a1a1aa]">
               <th className="px-4 py-3">Código</th>
               <th className="px-4 py-3">Historia de Usuario</th>
               <th className="px-4 py-3">Columna</th>
@@ -68,7 +68,16 @@ export function StoryListView({
                   </td>
                   <td className="max-w-xs px-4 py-3 font-medium text-[#f4f4f5]">
                     <div className="flex items-center gap-2">
-                      <span className="truncate">{story.title}</span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSelectStory(story);
+                        }}
+                        className="min-w-0 cursor-pointer truncate rounded text-left transition-colors hover:text-[#a3e635] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a3e635]"
+                      >
+                        {story.title}
+                      </button>
                       {(story.attachments?.length ?? 0) > 0 ? (
                         <Paperclip className="h-3 w-3 shrink-0 text-[#71717a]" />
                       ) : null}
@@ -115,7 +124,7 @@ export function StoryListView({
                   </td>
                   <td className="px-4 py-3 text-[#a1a1aa]">
                     {criteria.length > 0 ? (
-                      <span className="inline-flex items-center gap-1">
+                      <span className="inline-flex items-center gap-1 font-mono tabular-nums">
                         <CheckSquare className="h-3 w-3" />
                         {doneCount}/{criteria.length}
                       </span>

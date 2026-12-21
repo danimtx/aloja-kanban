@@ -45,13 +45,13 @@ export function Sidebar({
 
   return (
     <aside
-      className={`flex h-full shrink-0 flex-col border-r border-[#222228] bg-[#121215] transition-[width] duration-200 ${
-        collapsed ? 'w-[68px]' : 'w-64'
+      className={`flex h-full shrink-0 flex-col border-r border-white/[0.07] bg-[#121215] ${
+        collapsed ? 'w-16' : 'w-64'
       }`}
     >
       {/* Workspace Brand + Collapse Toggle */}
       <div
-        className={`flex h-14 items-center border-b border-[#1f1f25] ${
+        className={`flex h-14 items-center border-b border-white/[0.07] ${
           collapsed ? 'justify-center px-2' : 'justify-between px-4'
         }`}
       >
@@ -96,33 +96,37 @@ export function Sidebar({
       </div>
 
       {/* Main Navigation */}
-      <div className="flex-1 overflow-y-auto px-2.5 py-3">
+      <div className="flex-1 overflow-y-auto px-3 py-4">
         {!collapsed ? (
-          <p className="mb-2 px-2 text-[10px] font-semibold tracking-wider text-[#52525b] uppercase">
+          <p className="mb-2 px-2 text-xs font-medium text-[#787882]">
             Menú principal
           </p>
         ) : null}
 
         {/* Projects Section */}
-        <div className="mb-2">
+        <div className="mb-1">
           <button
             type="button"
             onClick={onOpenProjectsView}
             title="Proyectos"
-            className={`flex w-full cursor-pointer items-center rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
+            className={`flex h-8 w-full cursor-pointer items-center rounded-lg px-2 text-xs font-medium transition-colors duration-150 ${
               collapsed ? 'justify-center' : 'justify-between'
             } ${
               activeSection === 'projects'
-                ? 'bg-[#a3e635]/15 text-[#a3e635]'
-                : 'bg-[#19191e] text-[#f4f4f5] hover:bg-[#222229]'
+                ? 'bg-[#1e1e24] text-[#f4f4f5] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                : 'text-[#d4d4d8] hover:bg-[#1a1a1f] hover:text-[#f4f4f5]'
             }`}
           >
-            <span className="flex items-center gap-2">
-              <FolderKanban className="h-4 w-4 shrink-0" />
+            <span className="flex items-center gap-2.5">
+              <FolderKanban
+                className={`h-4 w-4 shrink-0 ${
+                  activeSection === 'projects' ? 'text-[#a3e635]' : 'text-[#787882]'
+                }`}
+              />
               {!collapsed ? <span>Proyectos</span> : null}
             </span>
             {!collapsed ? (
-              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#a3e635] px-1.5 text-[10px] font-bold text-[#0d0d0f]">
+              <span className="font-mono text-[11px] tabular-nums text-[#787882]">
                 {projects.length}
               </span>
             ) : null}
@@ -134,7 +138,7 @@ export function Sidebar({
               className={
                 collapsed
                   ? 'mt-2 flex flex-col items-center gap-1.5'
-                  : 'mt-1.5 ml-3 space-y-0.5 border-l border-[#24242b] pl-2.5'
+                  : 'mt-1.5 ml-3 space-y-0.5 border-l border-white/[0.07] pl-2.5'
               }
             >
               {projects.map((project) => {
@@ -146,19 +150,25 @@ export function Sidebar({
                       type="button"
                       onClick={() => onSelectProject(project.id)}
                       title={`${project.name} (${project.key})`}
-                      className={`flex cursor-pointer items-center gap-2 rounded-lg text-left text-xs transition-colors ${
+                      className={`flex cursor-pointer items-center gap-2 rounded-lg text-left text-xs transition-colors duration-150 ${
                         collapsed
                           ? 'h-9 w-9 justify-center p-0'
-                          : 'w-full px-2 py-1.5'
+                          : 'h-8 w-full px-2'
                       } ${
                         active
-                          ? 'bg-[#1d1d23] font-semibold text-[#a3e635] ring-1 ring-[#a3e635]/30'
-                          : 'text-[#a1a1aa] hover:bg-[#19191f] hover:text-[#f4f4f5]'
+                          ? 'bg-[#1e1e24] font-medium text-[#f4f4f5] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                          : 'text-[#a1a1aa] hover:bg-[#18181d] hover:text-[#f4f4f5]'
                       }`}
                     >
                       <ProjectBadge projectKey={project.key} color={project.color} />
                       {!collapsed ? (
-                        <span className="truncate">{project.name}</span>
+                        <span className="min-w-0 flex-1 truncate">{project.name}</span>
+                      ) : null}
+                      {!collapsed && active ? (
+                        <span
+                          className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#a3e635]"
+                          aria-hidden="true"
+                        />
                       ) : null}
                     </button>
                   </li>
@@ -166,7 +176,7 @@ export function Sidebar({
               })}
             </ul>
           ) : !collapsed ? (
-            <p className="mt-1.5 ml-5 text-xs text-[#71717a]">
+            <p className="mt-1.5 ml-5 text-xs text-[#787882]">
               Sin proyectos asignados
             </p>
           ) : null}
@@ -178,30 +188,34 @@ export function Sidebar({
             type="button"
             onClick={onOpenUsersView}
             title="Usuarios y accesos"
-            className={`mt-1 flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
+            className={`mt-1 flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 text-xs font-medium transition-colors duration-150 ${
               collapsed ? 'justify-center' : ''
             } ${
               activeSection === 'users'
-                ? 'bg-[#a3e635]/15 text-[#a3e635]'
-                : 'text-[#a1a1aa] hover:bg-[#19191f] hover:text-[#f4f4f5]'
+                ? 'bg-[#1e1e24] text-[#f4f4f5] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                : 'text-[#a1a1aa] hover:bg-[#1a1a1f] hover:text-[#f4f4f5]'
             }`}
           >
-            <Users className="h-4 w-4 shrink-0" />
+            <Users
+              className={`h-4 w-4 shrink-0 ${
+                activeSection === 'users' ? 'text-[#a3e635]' : 'text-[#787882]'
+              }`}
+            />
             {!collapsed ? <span>Usuarios y accesos</span> : null}
           </button>
         ) : null}
 
         {/* Core Team (only when expanded and viewing a board with members) */}
         {!collapsed && activeSection === 'board' && projectMembers.length > 0 ? (
-          <div className="mt-4 border-t border-[#1f1f25] pt-4">
-            <p className="mb-2.5 px-2 text-[10px] font-semibold tracking-wider text-[#52525b] uppercase">
+          <div className="mt-6 border-t border-white/[0.07] pt-4">
+            <p className="mb-2 px-2 text-xs font-medium text-[#787882]">
               Equipo del proyecto
             </p>
-            <ul className="space-y-1.5 px-1">
+            <ul className="space-y-1">
               {projectMembers.map((member) => (
                 <li
                   key={member.id}
-                  className="flex items-center gap-2.5 rounded-lg px-1.5 py-1 text-xs text-[#d4d4d8]"
+                  className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-xs text-[#d4d4d8]"
                 >
                   <Avatar
                     src={member.avatar_url}
@@ -212,7 +226,7 @@ export function Sidebar({
                     <p className="truncate font-medium text-[#e4e4e7]">
                       {member.display_name || member.username}
                     </p>
-                    <p className="truncate text-[10px] text-[#71717a]">
+                    <p className="truncate text-[11px] text-[#787882]">
                       {member.specialty || `@${member.username}`}
                     </p>
                   </div>
@@ -224,14 +238,14 @@ export function Sidebar({
       </div>
 
       {/* Bottom Profile Card */}
-      <div className="border-t border-[#1f1f25] p-2.5">
+      <div className="border-t border-white/[0.07] p-3">
         {collapsed ? (
           <div className="flex flex-col items-center gap-2">
             <button
               type="button"
               onClick={onOpenProfileModal}
               title={`${profile.display_name || profile.username} — Editar perfil`}
-              className="cursor-pointer rounded-full transition-transform hover:scale-105"
+              className="cursor-pointer rounded-full ring-1 ring-transparent transition-colors duration-150 hover:ring-white/20"
             >
               <Avatar
                 src={profile.avatar_url}
@@ -244,13 +258,13 @@ export function Sidebar({
               onClick={onSignOut}
               title="Cerrar sesión"
               aria-label="Cerrar sesión"
-              className="cursor-pointer rounded-lg p-1.5 text-[#71717a] transition-colors hover:bg-[#23232a] hover:text-red-400"
+              className="cursor-pointer rounded-lg p-1.5 text-[#787882] transition-colors duration-150 hover:bg-[#1e1e24] hover:text-red-400"
             >
               <LogOut className="h-4 w-4" />
             </button>
           </div>
         ) : (
-          <div className="flex items-center justify-between gap-2 rounded-xl bg-[#17171c] p-2">
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-[#16161a] p-2">
             <button
               type="button"
               onClick={onOpenProfileModal}
@@ -263,10 +277,10 @@ export function Sidebar({
                 size="md"
               />
               <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-[#f4f4f5]">
+                <p className="truncate text-xs font-medium text-[#f4f4f5]">
                   {profile.display_name || profile.username}
                 </p>
-                <p className="truncate text-[11px] text-[#71717a]">
+                <p className="truncate text-[11px] text-[#787882]">
                   {profile.specialty || `@${profile.username}`}
                 </p>
               </div>
@@ -276,7 +290,7 @@ export function Sidebar({
               onClick={onSignOut}
               title="Cerrar sesión"
               aria-label="Cerrar sesión"
-              className="cursor-pointer rounded-lg p-1.5 text-[#71717a] transition-colors hover:bg-[#23232a] hover:text-red-400"
+              className="cursor-pointer rounded-lg p-1.5 text-[#787882] transition-colors duration-150 hover:bg-[#1e1e24] hover:text-red-400"
             >
               <LogOut className="h-4 w-4" />
             </button>
